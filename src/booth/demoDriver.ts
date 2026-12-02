@@ -1,5 +1,31 @@
-import type { BuiltApp } from './builtApp';
+import type { BuiltApp, RuleOutcome } from './builtApp';
 import type { StructuredRule } from '../rules/types';
+
+/** Checks already run by the bridge on the student's real workspace (live mode). */
+export interface RemoteReport {
+  rules: RuleOutcome[];
+  screenFree: { passed: boolean; controls: number; ghosts: { kind: 'no-name' | 'unreachable'; what: string }[] };
+  code: string[];
+  change: string;
+  /** Set when Kiro tried to edit a locked rule and the bridge reverted it. */
+  tamper?: string;
+}
+
+export interface BuildResult {
+  credits: number;
+  /** Demo: the app to mount and check in the browser. */
+  app?: BuiltApp;
+  /** Live: results the bridge measured on the real files. */
+  report?: RemoteReport;
+}
+
+/** Hooks the session gives a driver so Kiro can talk and ask during a task. */
+export interface DriverEvents {
+  /** A short progress line to speak (under 20 words). */
+  progress(line: string): void;
+  /** Kiro wants to do something risky; the student must answer with 1 (allow) or 9 (deny). */
+  ask(question: string, answer: (allow: boolean) => void): void;
+}
 
 /**
  * Where the booth gets built apps from. The demo driver replays a scripted Kiro
@@ -11,9 +37,15 @@ export interface Driver {
   readonly project: string;
   /** Spoken rule used when no microphone is available (demo only). */
   readonly sampleRule?: string;
+  /** Lift: open a fresh session (live: new branch in the student's workspace). */
+  begin?(): Promise<void>;
+  /** Lock an approved rule (live: writes the locked test file in the workspace). */
+  lock?(rule: StructuredRule): Promise<void>;
   /** Ask Kiro for the next version of the app, given the locked rules and the last failure. */
-  build(rules: readonly StructuredRule[], feedback: string | null): Promise<{ app: BuiltApp; credits: number }>;
+  build(rules: readonly StructuredRule[], feedback: string | null, events?: DriverEvents): Promise<BuildResult>;
   stop(): void;
+  /** Hang up: save the work. Returns a short spoken line, e.g. where it was saved. */
+  end?(): Promise<string>;
 }
 
 const QUESTION = 'What is the capital of India?';

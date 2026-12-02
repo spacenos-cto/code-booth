@@ -4,7 +4,7 @@ import type { ParseResult, StructuredRule } from '../rules/types';
 import type { ScreenFreeResult } from '../screenfree/screenFreeCheck';
 import type { SoundName } from '../voice/sounds';
 import type { BuiltApp, MountedApp, RuleOutcome } from './builtApp';
-import type { Driver } from './demoDriver';
+import type { BuildResult, Driver, DriverEvents } from './demoDriver';
 
 /** Everything the session needs from the outside world. The browser wires real ones; tests wire fakes. */
 export interface BoothIO {
@@ -25,7 +25,7 @@ export interface BoothIO {
   onRuleResult(outcome: RuleOutcome): void;
   onGhosts(result: ScreenFreeResult): void;
   /** Hang up: save work (live: student's GitHub branch) and wipe the booth. */
-  saveAndWipe(): Promise<void>;
+  saveAndWipe(saved?: string): Promise<void>;
 }
 
 export type BoothState = 'on-hook' | 'listening' | 'confirm-rule' | 'ready' | 'working' | 'done';
@@ -47,6 +47,19 @@ export function createSession(io: BoothIO, driver: Driver, meter: Meter): Sessio
   let lastApp: BuiltApp | null = null;
   let codeCursor = 0;
   let abort = false;
+  /** A risky step Kiro is waiting on: 1 allows, 9 denies. Never answered for the student. */
+  let asking: ((allow: boolean) => void) | null = null;
+
+  const events: DriverEvents = {
+    progress: (line) => void io.say(line),
+    ask: (question, answer) => {
+      asking = (allow) => {
+        asking = null;
+        answer(allow);
+      };
+      void io.say(question).then(() => io.say('Press 1 to allow. 9 to deny.'));
+    },
+  };
 
   const set = (s: BoothState) => {
     state = s;
@@ -84,6 +97,15 @@ export function createSession(io: BoothIO, driver: Driver, meter: Meter): Sessio
     if (!pending) return;
     const rule = pending;
     pending = null;
+    if (driver.lock) {
+      try {
+        await driver.lock(rule);
+      } catch {
+        set('ready');
+        await io.say('Could not lock the rule. Press 8 to try again.');
+        return;
+      }
+    }
     locked.push(rule);
     io.onRuleLocked(rule);
     set('ready');
@@ -103,21 +125,39 @@ export function createSession(io: BoothIO, driver: Driver, meter: Meter): Sessio
     for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
       await io.say(attempt === 1 ? 'Kiro is working.' : 'Sent back to Kiro.');
       await io.sound('crackle');
-      let built: { app: BuiltApp; credits: number };
+      let built: BuildResult;
       try {
-        built = await driver.build(locked, feedback);
+        built = await driver.build(locked, feedback, events);
       } catch {
+        asking = null;
         set('ready');
         await io.say('Kiro stopped. Nothing was changed.');
         return;
       }
+      asking = null;
       if (abort) break;
       meter.addCredits(built.credits);
-      lastApp = built.app;
       codeCursor = 0;
-      const mounted = io.mount(built.app);
 
-      const outcomes = locked.map((r) => io.check(r, mounted));
+      let outcomes: RuleOutcome[];
+      let sf: ScreenFreeResult;
+      if (built.report) {
+        const rep = built.report;
+        lastApp = { title: driver.project, html: '', wire: () => undefined, code: rep.code, change: rep.change };
+        if (rep.tamper) {
+          await io.sound('creak');
+          await io.say(rep.tamper);
+        }
+        outcomes = rep.rules;
+        sf = { passed: rep.screenFree.passed, controls: rep.screenFree.controls, ghosts: rep.screenFree.ghosts.map((g) => ({ ...g, element: null })) };
+      } else if (built.app) {
+        lastApp = built.app;
+        const mounted = io.mount(built.app);
+        outcomes = locked.map((r) => io.check(r, mounted));
+        sf = io.screenFree(mounted);
+      } else {
+        continue;
+      }
       outcomes.forEach((o) => io.onRuleResult(o));
       const failed = outcomes.find((o) => !o.passed);
       if (failed) {
@@ -129,7 +169,6 @@ export function createSession(io: BoothIO, driver: Driver, meter: Meter): Sessio
       }
 
       await io.say('Rule passed. Now the screen-free check.');
-      const sf = io.screenFree(mounted);
       io.onGhosts(sf);
       if (!sf.passed) {
         hadGhost = true;
@@ -176,6 +215,13 @@ export function createSession(io: BoothIO, driver: Driver, meter: Meter): Sessio
       meter.reset();
       meter.start();
       set('ready');
+      if (driver.begin) {
+        try {
+          await driver.begin();
+        } catch {
+          await io.say('Kiro line is down. Ask the booth keeper.');
+        }
+      }
       await io.sound('dialTone');
       await io.say(`Code Booth. Project ${driver.project}. ${driver.mode === 'demo' ? 'Demo line.' : ''}`);
       await prompt();
@@ -188,7 +234,13 @@ export function createSession(io: BoothIO, driver: Driver, meter: Meter): Sessio
       io.stopSpeech();
       meter.stop();
       await io.sound('hangup');
-      await io.saveAndWipe();
+      let saved: string | undefined;
+      try {
+        saved = await driver.end?.();
+      } catch {
+        saved = 'Could not save. Tell the booth keeper.';
+      }
+      await io.saveAndWipe(saved);
       pending = null;
       locked.length = 0;
       lastApp = null;
@@ -197,6 +249,16 @@ export function createSession(io: BoothIO, driver: Driver, meter: Meter): Sessio
 
     async handle(action) {
       if (state === 'on-hook') return this.lift();
+      if (state === 'working' && asking) {
+        if (action === 'yes' || action === 'confirm') {
+          asking(true);
+          return io.say('Allowed.');
+        }
+        if (action === 'stop') {
+          asking(false);
+          return io.say('Denied.');
+        }
+      }
       if (state === 'working' && !['stop', 'repeat', 'where', 'slower'].includes(action)) {
         return io.say('Kiro is working. Press 9 to stop.');
       }

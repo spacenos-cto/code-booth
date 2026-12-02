@@ -9,7 +9,8 @@ export interface Ghost {
   kind: GhostKind;
   /** Short description for speech, e.g. "button with no name". */
   what: string;
-  element: Element;
+  /** The element, when checked in the browser; null when the bridge checked it remotely. */
+  element: Element | null;
 }
 
 export interface ScreenFreeResult {

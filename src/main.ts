@@ -10,6 +10,7 @@ import { browserSynth, createSpeaker } from './voice/speaker';
 import { createSounds } from './voice/sounds';
 import { checkRule, describeRule, mountApp } from './booth/builtApp';
 import { createDemoDriver } from './booth/demoDriver';
+import { createLiveDriver } from './booth/liveDriver';
 import { createSession, type BoothState } from './booth/session';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -36,12 +37,14 @@ const sounds = createSounds(() => speaker.idle());
 const listener = createListener();
 const meter = createMeter();
 const parser = createRuleParser();
-const driver = createDemoDriver();
+const params = new URLSearchParams(location.search);
+/** ?live connects to the local bridge (bridge/server.mjs) and real Kiro; default is the demo line. */
+const driver = params.has('live') ? createLiveDriver(params.get('bridge') ?? undefined) : createDemoDriver();
 
 $('mode').textContent =
   driver.mode === 'demo'
     ? 'Demo line: a scripted Kiro session, so you can try it with no login or credits.'
-    : 'Live line: connected to Kiro.';
+    : 'Live line: real Kiro through the local bridge. Rules and code live in the workspace.';
 
 // ---- typed or spoken input --------------------------------------------------
 let typedWaiter: ((text: string) => void) | null = null;
@@ -153,13 +156,13 @@ const session = createSession(
     onGhosts: (r) => {
       if (r.passed) addCheck('pass', `Try ${attempt}, screen-free: ${r.controls} controls, all named and reachable.`);
       r.ghosts.forEach((g) => {
-        g.element.classList.add('ghost-mark');
+        g.element?.classList.add('ghost-mark');
         addCheck('ghost', `Try ${attempt}, screen-free: ${g.what}.`);
       });
     },
-    saveAndWipe: async () => {
+    saveAndWipe: async (saved) => {
       await speaker.say(
-        driver.mode === 'demo' ? 'Demo line closed. Live booths save to your GitHub branch. Booth wiped.' : 'Saved to your GitHub branch. Booth wiped.',
+        saved ?? (driver.mode === 'demo' ? 'Demo line closed. Live booths save to your GitHub branch. Booth wiped.' : 'Saved. Booth wiped.'),
       );
       resetBench();
     },

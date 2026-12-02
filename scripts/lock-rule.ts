@@ -7,8 +7,14 @@ import { promises as fsp, existsSync } from 'node:fs';
 import { createRuleParser } from '../src/rules/ruleParser';
 import { createLockedTestWriter } from '../src/rules/lockedTestWriter';
 
-const text = process.argv.slice(2).join(' ').trim();
-const parsed = createRuleParser().parse(text, 'answer-box');
+const args = process.argv.slice(2);
+const taskFlag = args.indexOf('--task');
+const taskId = taskFlag >= 0 ? args.splice(taskFlag, 2)[1] : 'answer-box';
+const text = args.join(' ').trim();
+// Rule ids are sequential per task: skip ids already locked so nothing is ever overwritten.
+const parser = createRuleParser();
+let parsed = parser.parse(text, taskId);
+while (parsed.ok && existsSync(`tests/rules/${parsed.rule.id}.test.ts`)) parsed = parser.parse(text, taskId);
 if (!parsed.ok) {
   console.error(`I did not understand that rule: ${parsed.reason}`);
   process.exit(1);
@@ -19,4 +25,4 @@ const writer = createLockedTestWriter({
   rename: (a, b) => fsp.rename(a, b),
 });
 await writer.write(parsed.rule);
-console.log(`Locked: tests/rules/${parsed.rule.id}.test.ts`);
+console.log(JSON.stringify({ locked: `tests/rules/${parsed.rule.id}.test.ts`, rule: parsed.rule }));
