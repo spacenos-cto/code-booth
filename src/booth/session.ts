@@ -21,6 +21,8 @@ export interface BoothIO {
   check(rule: StructuredRule, app: MountedApp): RuleOutcome;
   screenFree(app: MountedApp): ScreenFreeResult;
   onState(state: BoothState): void;
+  /** A new Kiro try starts (1, 2, 3). */
+  onAttempt?(n: number): void;
   onRuleLocked(rule: StructuredRule): void;
   onRuleResult(outcome: RuleOutcome): void;
   onGhosts(result: ScreenFreeResult): void;
@@ -123,6 +125,7 @@ export function createSession(io: BoothIO, driver: Driver, meter: Meter): Sessio
     let feedback: string | null = null;
     let hadGhost = false;
     for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
+      io.onAttempt?.(attempt);
       await io.say(attempt === 1 ? 'Kiro is working.' : 'Sent back to Kiro.');
       await io.sound('crackle');
       let built: BuildResult;

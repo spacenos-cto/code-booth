@@ -12,7 +12,7 @@
 
 ## Inspiration
 
-India once had a yellow STD/PCO booth on almost every street **[FILL: one sourced number, e.g. peak PCO count from TRAI]**. You walked in, lifted the receiver, and a meter counted every rupee. Mobile phones killed them.
+In 2006 India had about 42 lakh (4.2 million) STD/PCO booths (TRAI, via Wikipedia's *Public call office*). TRAI's recent quarterly reports count only a few thousand. You walked in, lifted the receiver, and a meter counted every rupee. Mobile phones killed them.
 
 AI coding agents now let anyone build software just by describing it. But a blind developer gets these same agents through a screen reader in an editor built for eyes: walls of text, diffs only shown on screen, and agents that say "done" when the app is not done.
 
@@ -43,6 +43,9 @@ Every key has one job: 1 yes · 2 repeat · 3 next task · 4 slower · 5 where a
 | **Hooks** | `lock-rules` (blocks any write to a file starting `// LOCKED:`), `a11y-on-save` (runs the accessibility tests on save) | The lock is enforced, not just promised |
 | **ACP** (`kiro-cli acp`) | The booth *is* an ACP client: `bridge/server.mjs` sends the task, streams Kiro's progress as short spoken lines, and answers Kiro's permission requests | Edits to `src/app.ts` are allowed; anything touching `tests/rules/` is denied and reverted; anything else (commands) is asked on the keypad: 1 allow, 9 deny. The booth never approves a risky step for the student |
 | **Kiro's usage data** | `session_usage` credits from ACP drive the STD meter | The meter shows what was really spent |
+| **Own MCP server** (`booth-mcp`) | 5 tools: `speakable_summary`, `read_code_range` (symbols spoken by name), `keypad_help`, `parse_spoken_rule`, `screen_free_check`. Registered in `.kiro/settings/mcp.json` | Kiro called `screen_free_check` itself and reported "one ghost: the first button has no accessible name" |
+| **Kiro Power** (`power-speakable-kiro/`) | Agent Plugins format: `plugin.json`, `mcp.json` (booth-mcp), steering in `dev.kiro/steering/speakable.md`, a `speak-the-rule` skill | Any Kiro project can become speakable: short answers, locked rules, a screen-free check before "done" |
+| **Kiro Crew app** ([code-booth-crew](https://github.com/spacenos-cto/code-booth-crew)) | `app.json`, a `booth-operator` agent, the `speak-the-rule` skill and a keypad page (React, Crew SDK chat launcher) | The same loop inside Crew. Honest status: the manifest passes the documented rules and the UI builds; not yet run inside a Crew install |
 | **Property-based tests** | fast-check: credits never go down, time never runs backwards, no spoken line over 20 words, splitting speech never loses a word, any spoken text survives the locked-test round trip, a button passes the ghost check exactly when it has a name | 66 unit and property tests, plus 3 keyboard-only Playwright runs in real Chrome |
 
 **Real live runs (from `docs/kiro-log.md`):**
@@ -51,6 +54,7 @@ Every key has one job: 1 yes · 2 repeat · 3 next task · 4 slower · 5 where a
 |---|---|---|---|
 | L1 | "When I press 2 the app repeats the last answer" | The student denied Kiro's edit, so the rule **failed**: "pressing 2 did nothing." Kiro's reply did not count | 1.32 |
 | L2 | same | The student allowed it. Kiro added a key-2 listener; the rule **passed** and the screen-free check **passed** | 0.58 |
+| L3 | same, from the booth page (`?live`) | Real Kiro through the page; rule **passed**, screen-free **passed**; hang-up saved the branch | 1.08 (shown on the STD meter) |
 
 ## Challenges we ran into
 
@@ -80,11 +84,11 @@ Every key has one job: 1 yes · 2 repeat · 3 next task · 4 slower · 5 where a
 
 ## Built with
 
-TypeScript · Vite · Web Speech API · Web Audio · Vitest · fast-check · Playwright · Node · WebSocket · Kiro (steering, specs, hooks, ACP via `kiro-cli acp`) · GitHub Pages
+TypeScript · Vite · React (Crew app) · MCP SDK · Web Speech API · Web Audio · Vitest · fast-check · Playwright · Node · WebSocket · Kiro (steering, specs, hooks, ACP via `kiro-cli acp`) · GitHub Pages
 
 ## Disclosure
 
 1. **No pre-existing code.** Everything was written 2–4 Dec 2026.
 2. **Kiro wrote** the steering, the `speak-the-rule` spec, the hooks, and the rule pipeline (`src/rules/*`, `src/voice/readBack.ts`, `tests/rules/*`). Kiro also writes the student's app live through the bridge.
-3. **Claude Code wrote** the booth page, keypad, voice, sounds, meter, screen-free check, demo driver, bridge and the fixes listed in `docs/kiro-log.md`.
+3. **Claude Code wrote** the booth page and design, keypad, voice, sounds, meter, screen-free check, demo driver, bridge, `booth-mcp`, the power, the Crew app, and the fixes listed in `docs/kiro-log.md`.
 4. **The demo line** on the public URL replays a scripted Kiro session so judges need no login or credits. Its checks are real and run in your browser. The live line (`?live` + bridge) uses real Kiro.

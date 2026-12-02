@@ -143,9 +143,9 @@ const session = createSession(
     listen,
     parse: (text) => parser.parse(text, 'answer-box'),
     describe: (rule) => `You said: ${describeRule(rule)}`,
-    mount: (app) => {
-      attempt++;
-      return mountApp(target, app);
+    mount: (app) => mountApp(target, app),
+    onAttempt: (n) => {
+      attempt = n;
     },
     check: (rule, app) => checkRule(rule, app),
     screenFree: (app) => screenFreeCheck(app.root),
@@ -160,7 +160,7 @@ const session = createSession(
     onRuleLocked: (rule) => renderRule(rule, session.rules().length),
     onRuleResult: (o) => addCheck(o.passed ? 'pass' : 'fail', `Try ${attempt}, rule: ${o.reason}`),
     onGhosts: (r) => {
-      if (r.passed) addCheck('pass', `Try ${attempt}, screen-free: ${r.controls} controls, all named and reachable.`);
+      if (r.passed) addCheck('pass', `Try ${attempt}, screen-free: ${r.controls ? `${r.controls} controls, all` : 'all controls'} named and reachable.`);
       r.ghosts.forEach((g) => {
         g.element?.classList.add('ghost-mark');
         addCheck('ghost', `Try ${attempt}, screen-free: ${g.what}.`);

@@ -26,3 +26,10 @@ Honest record for the write-up. Credits are from the Kiro usage page (Free plan,
 | L2 | same | Asked to run 2 list-files commands (student allowed), edited `src/app.ts`: keydown listener, key 2 repeats last line | Rule **passed**, screen-free **passed** | 0.58 |
 
 Kiro's permission requests carry `_meta.kiro.consent.resource` (the file) and `_meta.kiro.command` (the shell command), which the bridge uses to auto-allow edits to `src/app.ts` only, deny anything in `tests/rules/`, and ask the student (key 1 / 9) for everything else.
+| L3 | same, typed on the booth page (`?live`, headless Chrome) | Booth page → bridge → Kiro over ACP; Kiro read, then edited `src/app.ts` | Rule **passed**, screen-free **passed**; hang-up saved the branch and wiped the booth | 1.08 (meter showed it live) |
+
+## Own MCP server and power (2 Dec)
+
+| What | Result | Credits |
+|---|---|---|
+| `booth-mcp` registered in `.kiro/settings/mcp.json`; asked Kiro to run `screen_free_check` on `<button><svg aria-hidden="true"></svg></button><button>Ask</button>` | Kiro called `@booth-mcp/screen_free_check` and answered: "One ghost: the first button has no accessible name" | ≈0.3 |
