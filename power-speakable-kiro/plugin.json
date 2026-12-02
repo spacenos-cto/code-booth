@@ -1,0 +1,10 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "speakable-kiro",
+  "version": "0.1.0",
+  "description": "Make Kiro usable without a screen: short speakable answers, code read with symbols named, spoken 'done' rules locked as tests, and a screen-free check for every UI. From Code Booth.",
+  "author": { "name": "Code Booth contributors", "url": "https://github.com/spacenos-cto/code-booth" },
+  "repository": "https://github.com/spacenos-cto/code-booth",
+  "license": "MIT",
+  "keywords": ["blind", "screen reader", "speakable", "accessibility", "voice", "screen-free", "spoken rule", "code booth"]
+}

@@ -11,12 +11,14 @@
     "preview": "vite preview",
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
-    "e2e": "playwright test"
+    "e2e": "playwright test",
+    "build:mcp": "esbuild booth-mcp/server.ts --bundle --platform=node --format=esm --target=node20 --external:jsdom --outfile=booth-mcp/dist/server.mjs"
   },
   "devDependencies": {
     "@playwright/test": "^1.65.2",
     "@types/node": "^22.20.7",
     "@types/ws": "^8.18.2",
+    "esbuild": "^0.25.12",
     "fast-check": "^4.11.0",
     "jsdom": "^26.1.0",
     "typescript": "^5.9.3",
@@ -26,5 +28,9 @@
   },
   "overrides": {
     "rollup": "npm:@rollup/wasm-node@^4"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "zod": "^3.25.76"
   }
 }

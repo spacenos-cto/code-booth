@@ -1,0 +1,10 @@
+{
+  "mcpServers": {
+    "booth-mcp": {
+      "command": "node",
+      "args": ["booth-mcp/dist/server.mjs"],
+      "disabled": false,
+      "autoApprove": ["speakable_summary", "keypad_help", "parse_spoken_rule", "screen_free_check", "read_code_range"]
+    }
+  }
+}
