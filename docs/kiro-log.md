@@ -17,3 +17,12 @@ Honest record for the write-up. Credits are from the Kiro usage page (Free plan,
 1. **Steering was cheap and stuck:** every later run followed the 20-word voice rule and the folder layout without being reminded.
 2. **Kiro's "done" is not proof:** its own tests passed while the locked rule checked nothing. That is exactly why Code Booth only trusts the student's locked rule.
 3. **Tell Kiro when to stop:** one prompt line ("environment failure → stop and report") would have saved most of run 4.
+
+## Live line (real Kiro over ACP, 2 Dec)
+
+| Run | Student's locked rule | Kiro | Booth's own check | Kiro credits (from ACP `session_usage`) |
+|---|---|---|---|---|
+| L1 | "When I press 2 the app repeats the last answer" | Read the code, tried to edit `src/app.ts`; test student **denied** the edit | Rule **failed**: "pressing 2 did nothing." Kiro's reply did not count | 1.32 |
+| L2 | same | Asked to run 2 list-files commands (student allowed), edited `src/app.ts`: keydown listener, key 2 repeats last line | Rule **passed**, screen-free **passed** | 0.58 |
+
+Kiro's permission requests carry `_meta.kiro.consent.resource` (the file) and `_meta.kiro.command` (the shell command), which the bridge uses to auto-allow edits to `src/app.ts` only, deny anything in `tests/rules/`, and ask the student (key 1 / 9) for everything else.

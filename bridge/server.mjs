@@ -116,6 +116,8 @@ function toolPaths(tc) {
   const raw = tc.rawInput ?? {};
   for (const k of ['path', 'file_path', 'filePath', 'target', 'targetFile']) if (typeof raw[k] === 'string') out.push(raw[k]);
   if (Array.isArray(raw.paths)) out.push(...raw.paths);
+  const consent = tc._meta?.kiro?.consent ?? {};
+  if (typeof consent.resource === 'string') out.push(consent.resource);
   return out.filter(Boolean).map((p) => String(p).replace(/\\/g, '/'));
 }
 
@@ -127,9 +129,13 @@ async function decidePermission(params) {
     const o = opts.find((x) => want.includes(x.kind)) ?? opts[allow ? 0 : opts.length - 1];
     return { outcome: o ? { outcome: 'selected', optionId: o.optionId } : { outcome: 'cancelled' } };
   };
-  const tc = params.toolCall ?? {};
+  const tc = { ...(params.toolCall ?? {}), _meta: params._meta };
   const paths = toolPaths(tc);
-  const title = words(String(tc.title ?? tc.kind ?? 'a step'), 12);
+  const command = params._meta?.kiro?.command;
+  // Speak a short question: a command is named by its first word, never read out in full.
+  const title = command
+    ? `run a command, ${words(String(command).split(/\s+/)[0].replace(/[^\w-]/g, ''), 1)}`
+    : words(String(tc.title ?? tc.kind ?? 'a step'), 12);
   if (paths.some((p) => p.includes('tests/rules/'))) {
     tamperTried = true;
     log(`[deny] locked rule edit: ${title}`);
