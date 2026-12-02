@@ -145,7 +145,7 @@ export function createPhone({ handlers, parseRule, log, cfg }) {
         case '2':
           return twiml(keys(call.last.length ? call.last : ['Nothing to repeat yet.']));
         case '5':
-          return twiml(keys([`${call.locked ?? 0} rules locked.`, `${call.tasks} Kiro tasks.`, `${call.credits.toFixed(2)} Kiro credits used.`]));
+          return twiml(keys([`${call.locked ?? 0} rule${call.locked === 1 ? '' : 's'} locked.`, `${call.tasks} Kiro task${call.tasks === 1 ? '' : 's'}.`, `${call.credits.toFixed(2)} Kiro credits used.`]));
         case '0':
           return twiml(keys(['8 speak a rule.', '1 lock it.', '3 Kiro builds.', '9 stop.', '2 repeat.', '5 where am I.', 'Hang up to save.']));
         default:

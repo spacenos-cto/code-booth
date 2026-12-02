@@ -158,7 +158,8 @@ async function decidePermission(params) {
     log(`[deny] locked rule edit: ${title}`);
     return pick(false);
   }
-  if (tc.kind === 'read' || tc.kind === 'search' || tc.kind === 'think') return pick(true);
+  const readOnly = ['read', 'search', 'think'].includes(tc.kind) || /^(read|search|grep|glob|list|find|view)/i.test(String(tc.title ?? ''));
+  if (readOnly && !command) return pick(true); // reading is never risky; commands always ask
   const isEdit = tc.kind === 'edit' || /write|replace|edit|create/i.test(String(tc.title ?? ''));
   if (isEdit && paths.length > 0 && paths.every((p) => p.endsWith('src/app.ts'))) return pick(true);
   let allow;

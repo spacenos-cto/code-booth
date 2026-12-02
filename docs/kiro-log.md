@@ -33,3 +33,4 @@ Kiro's permission requests carry `_meta.kiro.consent.resource` (the file) and `_
 | What | Result | Credits |
 |---|---|---|
 | `booth-mcp` registered in `.kiro/settings/mcp.json`; asked Kiro to run `screen_free_check` on `<button><svg aria-hidden="true"></svg></button><button>Ask</button>` | Kiro called `@booth-mcp/screen_free_check` and answered: "One ghost: the first button has no accessible name" | ≈0.3 |
+| P1 | Phone line test: signed fake Twilio requests, rule spoken as speech result | Kiro asked twice to read files (now auto-allowed: reading is never risky) | Rule **passed**, screen-free **passed**; forged request 403, stranger rejected | 2.30 |

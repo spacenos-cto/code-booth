@@ -46,6 +46,8 @@ npm run e2e       # keyboard-only run in real Chrome: every stop named, full rul
 
 **Own MCP server:** `booth-mcp/` (5 tools; `npm run build:mcp`). **Kiro Power:** `power-speakable-kiro/` (Powers panel → Add Custom Power → Import from folder). **Kiro Crew app:** https://github.com/spacenos-cto/code-booth-crew
 
+**Phone line:** call the booth from any keypad phone (Twilio, inbound only, allow-listed callers, signed requests). See [docs/PHONE_SETUP.md](docs/PHONE_SETUP.md).
+
 Everything Kiro made is in [`.kiro/`](.kiro): steering (product, voice, accessibility, tech), the `speak-the-rule` spec (EARS requirements, design, tasks), and hooks (`lock-rules`, `a11y-on-save`). Full write-up: [docs/WRITEUP.md](docs/WRITEUP.md). Every Kiro mistake and its credits: [docs/kiro-log.md](docs/kiro-log.md).
 
 ## Licence

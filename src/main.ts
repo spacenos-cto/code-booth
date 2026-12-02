@@ -7,6 +7,7 @@ import type { StructuredRule } from './rules/types';
 import { screenFreeCheck } from './screenfree/screenFreeCheck';
 import { createListener } from './voice/listen';
 import { browserSynth, createSpeaker } from './voice/speaker';
+import { withRecordedPrompts } from './voice/prompts';
 import { createSounds } from './voice/sounds';
 import { checkRule, describeRule, mountApp } from './booth/builtApp';
 import { createDemoDriver } from './booth/demoDriver';
@@ -28,7 +29,17 @@ const typedInput = $<HTMLInputElement>('typed-input');
 
 /** ?quick: instant silent speech and no microphone, for automated keyboard-only tests. */
 const quick = new URLSearchParams(location.search).has('quick');
-const synth = quick ? { speak: () => new Promise<void>((r) => setTimeout(r, 20)), cancel: () => undefined } : browserSynth();
+const recorded = new Set<string>();
+const synth = quick
+  ? { speak: () => new Promise<void>((r) => setTimeout(r, 20)), cancel: () => undefined }
+  : withRecordedPrompts(browserSynth(), recorded, (s) => `${import.meta.env.BASE_URL}voice/${s}.mp3`);
+// Recorded booth lines (ElevenLabs, made once). Missing manifest = browser voice only.
+if (!quick) {
+  fetch(`${import.meta.env.BASE_URL}voice/manifest.json`)
+    .then((r) => (r.ok ? r.json() : { lines: [] }))
+    .then((m: { lines?: string[] }) => m.lines?.forEach((l) => recorded.add(l)))
+    .catch(() => undefined);
+}
 
 const speaker = createSpeaker(synth, (line) => {
   captions.textContent = line;
