@@ -71,12 +71,19 @@ async function startKiro() {
   acp.onNotification = (method, params) => {
     if (method !== 'session/update') return log(`[note] ${method} ${JSON.stringify(params).slice(0, 300)}`);
     const u = params?.update ?? {};
+    const usage = u._meta?.kiro?.kind === 'session_usage' ? u._meta.kiro.credits?.find((c) => c.unit === 'credit')?.usage : undefined;
+    if (typeof usage === 'number') sessionCredits = usage; // Kiro's own running total for this session
     if (u.sessionUpdate === 'agent_message_chunk' && u.content?.type === 'text') currentReply += u.content.text;
-    else if (u.sessionUpdate === 'tool_call' && u.title) emit({ type: 'progress', line: `Kiro: ${words(u.title, 10)}.` });
-    else if (!['agent_message_chunk', 'tool_call_update', 'agent_thought_chunk'].includes(u.sessionUpdate)) log(`[update] ${JSON.stringify(u).slice(0, 300)}`);
+    else if (u.sessionUpdate === 'tool_call' && u.title) {
+      currentReply = ''; // keep only Kiro's final answer, not text between tool calls
+      speakProgress(String(u.title));
+    } else if (!['agent_message_chunk', 'tool_call_update', 'agent_thought_chunk'].includes(u.sessionUpdate)) log(`[update] ${JSON.stringify(u).slice(0, 300)}`);
   };
   acp.onRequest = async (method, params) => {
-    if (method === 'session/request_permission') return decidePermission(params);
+    if (method === 'session/request_permission') {
+      log(`[permission] ${JSON.stringify(params).slice(0, 700)}`);
+      return decidePermission(params);
+    }
     log(`[agent request] ${method}`);
     throw new Error(`Booth does not support ${method}`);
   };
@@ -88,6 +95,29 @@ async function startKiro() {
 
 let currentReply = '';
 let tamperTried = false;
+let sessionCredits = 0;
+let lastSpoken = '';
+
+/** Short, non-repeating progress for the student: one line per kind of step. */
+function speakProgress(title) {
+  const t = title.toLowerCase();
+  const line = /read|search|grep|glob|list|context|sub-agent/.test(t)
+    ? 'Kiro is reading your code.'
+    : /write|replace|edit|create/.test(t)
+      ? 'Kiro is changing your app.'
+      : `Kiro: ${words(title, 8)}.`;
+  if (line !== lastSpoken) emit({ type: 'progress', line });
+  lastSpoken = line;
+}
+
+/** Every file path a tool call mentions, wherever Kiro puts it. */
+function toolPaths(tc) {
+  const out = (tc.locations ?? []).map((l) => l.path);
+  const raw = tc.rawInput ?? {};
+  for (const k of ['path', 'file_path', 'filePath', 'target', 'targetFile']) if (typeof raw[k] === 'string') out.push(raw[k]);
+  if (Array.isArray(raw.paths)) out.push(...raw.paths);
+  return out.filter(Boolean).map((p) => String(p).replace(/\\/g, '/'));
+}
 
 /** Rule 1 of the booth: never approve a risky step for the student. Reads and edits to src/app.ts are the task itself. */
 async function decidePermission(params) {
@@ -98,7 +128,7 @@ async function decidePermission(params) {
     return { outcome: o ? { outcome: 'selected', optionId: o.optionId } : { outcome: 'cancelled' } };
   };
   const tc = params.toolCall ?? {};
-  const paths = (tc.locations ?? []).map((l) => String(l.path ?? '').replace(/\\/g, '/'));
+  const paths = toolPaths(tc);
   const title = words(String(tc.title ?? tc.kind ?? 'a step'), 12);
   if (paths.some((p) => p.includes('tests/rules/'))) {
     tamperTried = true;
@@ -106,7 +136,8 @@ async function decidePermission(params) {
     return pick(false);
   }
   if (tc.kind === 'read' || tc.kind === 'search' || tc.kind === 'think') return pick(true);
-  if (tc.kind === 'edit' && paths.length > 0 && paths.every((p) => p.endsWith('src/app.ts'))) return pick(true);
+  const isEdit = tc.kind === 'edit' || /write|replace|edit|create/i.test(String(tc.title ?? ''));
+  if (isEdit && paths.length > 0 && paths.every((p) => p.endsWith('src/app.ts'))) return pick(true);
   const askId = ++askSeq;
   emit({ type: 'ask', askId, question: `Kiro wants to: ${title}.` });
   const allow = await new Promise((r) => pendingAsks.set(askId, r));
@@ -192,6 +223,8 @@ const handlers = {
     const before = rulesFingerprint();
     currentReply = '';
     tamperTried = false;
+    lastSpoken = '';
+    const creditsBefore = sessionCredits;
     const prompt = [
       'You are coding for a blind student in Code Booth.',
       'Goal: make every locked test in tests/rules/ pass by editing src/app.ts only.',
@@ -221,7 +254,7 @@ const handlers = {
       git('commit', '-q', '-m', `Booth: Kiro try ${attempt}`);
     } catch {}
     return {
-      credits: 0,
+      credits: Math.max(0, Math.round((sessionCredits - creditsBefore) * 100) / 100),
       report: { ...checks, code: code.length ? code : ['No code changed.'], change: currentReply ? firstSentence(currentReply) : 'Kiro made no reply.', tamper },
     };
   },
