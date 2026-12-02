@@ -1,0 +1,26 @@
+{
+  "name": "code-booth",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "India's dead STD/PCO booth revived as a voice coding booth for blind developers. Built with Kiro.",
+  "license": "MIT",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.7",
+    "fast-check": "^4.11.0",
+    "jsdom": "^26.1.0",
+    "typescript": "^5.9.3",
+    "vite": "^6.4.6",
+    "vitest": "^3.2.7"
+  },
+  "overrides": {
+    "rollup": "npm:@rollup/wasm-node@^4"
+  }
+}

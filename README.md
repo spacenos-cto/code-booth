@@ -1,0 +1,46 @@
+# Code Booth
+
+**India's dead STD/PCO phone booth, revived as a voice coding booth for blind developers.**
+Lift the receiver, say what "done" means, and Kiro builds it. Built for Kiroween 2026 (Resurrection).
+
+> **Speak the rule. The rule decides.**
+> Your spoken rule becomes a locked test that Kiro can't edit. Kiro's code counts only if it passes.
+> Then the booth checks the app with keyboard and voice only. Built without a screen, proven without a screen.
+
+## Try it
+
+```bash
+git clone https://github.com/spacenos-cto/code-booth
+cd code-booth
+npm install
+npm run dev
+```
+
+Open the page, press any key (or "Lift receiver"), then:
+
+| Key | Does |
+|---|---|
+| 8 | Speak your rule, e.g. "When I press 2 the app repeats the last answer" (or type it) |
+| 1 | Lock the rule as a test |
+| 3 | Kiro starts work; the booth checks the rule, then runs the screen-free check |
+| 2 / 4 / 5 / 6 / 7 | Repeat · slower · where am I · what changed · read code |
+| 9 / 0 / Esc | Stop · help · hang up (save + wipe) |
+
+Sounds: rising chime = passed · creaking door = a rule test failed · whisper = a "ghost" control with no name · crackle = Kiro working. Plain mode turns all sounds off.
+
+**Demo line:** the live page replays a scripted Kiro session (3 tries: rule fails → ghost found → passes) so you can try it with no login or credits. The checks themselves are real: they run against the real built app in your browser.
+
+## Tests
+
+```bash
+npm test        # Vitest + fast-check property tests
+npm run typecheck
+```
+
+## How Kiro was used
+
+Everything Kiro made is in [`.kiro/`](.kiro): steering (product, voice, accessibility, tech), the `speak-the-rule` spec (EARS requirements, design, tasks), and hooks (`lock-rules`, `a11y-on-save`). Full write-up coming.
+
+## Licence
+
+MIT

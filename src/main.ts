@@ -1,0 +1,223 @@
+import './style.css';
+import { KEY_ORDER, KEYMAP, KEY_WORDS, keyFromEvent, spokenKey, type BoothKey } from './keypad/keymap';
+import { createMeter } from './meter/meter';
+import { createRuleParser } from './rules/ruleParser';
+import type { StructuredRule } from './rules/types';
+import { screenFreeCheck } from './screenfree/screenFreeCheck';
+import { createListener } from './voice/listen';
+import { browserSynth, createSpeaker } from './voice/speaker';
+import { createSounds } from './voice/sounds';
+import { checkRule, describeRule, mountApp } from './booth/builtApp';
+import { createDemoDriver } from './booth/demoDriver';
+import { createSession, type BoothState } from './booth/session';
+
+const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+
+const captions = $('captions');
+const stateText = $('state');
+const meterOut = $('meter');
+const receiver = $<HTMLButtonElement>('receiver');
+const keypad = $('keypad');
+const rulesList = $('rules');
+const target = $('target');
+const checks = $('checks');
+const typedForm = $<HTMLFormElement>('typed');
+const typedInput = $<HTMLInputElement>('typed-input');
+
+const speaker = createSpeaker(browserSynth(), (line) => {
+  captions.textContent = line;
+});
+const sounds = createSounds(() => speaker.idle());
+const listener = createListener();
+const meter = createMeter();
+const parser = createRuleParser();
+const driver = createDemoDriver();
+
+$('mode').textContent =
+  driver.mode === 'demo'
+    ? 'Demo line: a scripted Kiro session, so you can try it with no login or credits.'
+    : 'Live line: connected to Kiro.';
+
+// ---- typed or spoken input --------------------------------------------------
+let typedWaiter: ((text: string) => void) | null = null;
+let typedQueue: string | null = null;
+
+async function listen(): Promise<string | null> {
+  if (typedQueue) {
+    const t = typedQueue;
+    typedQueue = null;
+    captions.textContent = `You typed: ${t}`;
+    return t;
+  }
+  const typed = new Promise<string>((r) => (typedWaiter = r));
+  const spoken = listener.available() ? listener.listen() : new Promise<null>((r) => setTimeout(() => r(null), 6000));
+  const heard = await Promise.race([typed, spoken]);
+  typedWaiter = null;
+  listener.cancel();
+  if (heard) {
+    captions.textContent = `You said: ${heard}`;
+    return heard;
+  }
+  if (driver.mode === 'demo' && driver.sampleRule) {
+    captions.textContent = `Demo: nothing heard, using the sample rule: ${driver.sampleRule}`;
+    return driver.sampleRule;
+  }
+  return null;
+}
+
+typedForm.addEventListener('submit', (e) => {
+  e.preventDefault();
+  const text = typedInput.value.trim();
+  if (!text) return;
+  typedInput.value = '';
+  if (typedWaiter) {
+    typedWaiter(text);
+    return;
+  }
+  typedQueue = text;
+  void (async () => {
+    if (session.state() === 'on-hook') await session.lift();
+    await session.handle('change');
+  })();
+});
+
+// ---- workbench rendering ---------------------------------------------------
+let attempt = 0;
+
+function renderRule(rule: StructuredRule, n: number) {
+  rulesList.querySelector('.empty')?.remove();
+  const li = document.createElement('li');
+  li.innerHTML = `<span></span><span class="lock"></span>`;
+  li.children[0].textContent = describeRule(rule);
+  li.children[1].textContent = `tests/rules/${rule.id}.test.ts · // LOCKED: spoken rule ${n} - Kiro cannot edit`;
+  rulesList.appendChild(li);
+}
+
+function addCheck(cls: 'pass' | 'fail' | 'ghost', text: string) {
+  const li = document.createElement('li');
+  li.className = cls;
+  li.textContent = text;
+  checks.appendChild(li);
+}
+
+function resetBench() {
+  rulesList.innerHTML = '<li class="empty">None yet. Press 8 and say what done means.</li>';
+  target.innerHTML = '<p class="empty">Nothing built yet.</p>';
+  checks.innerHTML = '';
+  attempt = 0;
+}
+
+const STATE_TEXT: Record<BoothState, string> = {
+  'on-hook': 'On hook. Lift the receiver or press any key.',
+  listening: 'Listening for your rule…',
+  'confirm-rule': 'Press 1 to lock the rule, 8 to change, 9 to cancel.',
+  ready: 'On the line.',
+  working: 'Kiro is working… (9 stops)',
+  done: 'Done. Works without a screen.',
+};
+
+// ---- session ----------------------------------------------------------------
+const session = createSession(
+  {
+    say: (t) => speaker.say(t),
+    repeat: () => speaker.repeat(),
+    slower: () => speaker.slower(),
+    stopSpeech: () => speaker.stop(),
+    sound: (n) => sounds.play(n),
+    listen,
+    parse: (text) => parser.parse(text, 'answer-box'),
+    describe: (rule) => `You said: ${describeRule(rule)}`,
+    mount: (app) => {
+      attempt++;
+      return mountApp(target, app);
+    },
+    check: (rule, app) => checkRule(rule, app),
+    screenFree: (app) => screenFreeCheck(app.root),
+    onState: (s) => {
+      stateText.textContent = STATE_TEXT[s];
+      const off = s === 'on-hook';
+      receiver.textContent = off ? 'Lift receiver' : 'Hang up';
+      receiver.setAttribute('aria-pressed', String(!off));
+    },
+    onRuleLocked: (rule) => renderRule(rule, session.rules().length),
+    onRuleResult: (o) => addCheck(o.passed ? 'pass' : 'fail', `Try ${attempt}, rule: ${o.reason}`),
+    onGhosts: (r) => {
+      if (r.passed) addCheck('pass', `Try ${attempt}, screen-free: ${r.controls} controls, all named and reachable.`);
+      r.ghosts.forEach((g) => {
+        g.element.classList.add('ghost-mark');
+        addCheck('ghost', `Try ${attempt}, screen-free: ${g.what}.`);
+      });
+    },
+    saveAndWipe: async () => {
+      await speaker.say(
+        driver.mode === 'demo' ? 'Demo line closed. Live booths save to your GitHub branch. Booth wiped.' : 'Saved to your GitHub branch. Booth wiped.',
+      );
+      resetBench();
+    },
+  },
+  driver,
+  meter,
+);
+
+// ---- keypad -----------------------------------------------------------------
+for (const k of KEY_ORDER) {
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.className = 'key';
+  b.dataset.key = k;
+  b.setAttribute('aria-label', `${spokenKey(k)}, ${KEY_WORDS[KEYMAP[k]]}`);
+  b.innerHTML = `<span class="digit" aria-hidden="true"></span><span class="word" aria-hidden="true"></span>`;
+  b.children[0].textContent = k;
+  b.children[1].textContent = KEY_WORDS[KEYMAP[k]];
+  b.addEventListener('click', () => press(k));
+  keypad.appendChild(b);
+}
+
+function press(k: BoothKey) {
+  const b = keypad.querySelector<HTMLButtonElement>(`[data-key="${CSS.escape(k)}"]`);
+  b?.classList.add('pressed');
+  setTimeout(() => b?.classList.remove('pressed'), 120);
+  if (session.state() === 'on-hook') {
+    void session.lift();
+    return;
+  }
+  if (!sounds.isPlain() && session.state() !== 'working') void sounds.play('tick');
+  void session.handle(KEYMAP[k]);
+}
+
+document.addEventListener('keydown', (e) => {
+  const t = e.target as HTMLElement;
+  if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA')) return;
+  if (e.key === 'Escape') {
+    e.preventDefault();
+    void session.hangUp();
+    return;
+  }
+  const k = keyFromEvent(e);
+  if (k) {
+    e.preventDefault();
+    press(k);
+  }
+});
+
+receiver.addEventListener('click', () => {
+  void (session.state() === 'on-hook' ? session.lift() : session.hangUp());
+});
+
+$('plain').addEventListener('click', (e) => {
+  const b = e.currentTarget as HTMLButtonElement;
+  const on = b.getAttribute('aria-pressed') !== 'true';
+  b.setAttribute('aria-pressed', String(on));
+  sounds.setPlain(on);
+});
+
+$('contrast').addEventListener('click', (e) => {
+  const b = e.currentTarget as HTMLButtonElement;
+  const on = b.getAttribute('aria-pressed') !== 'true';
+  b.setAttribute('aria-pressed', String(on));
+  document.documentElement.classList.toggle('contrast', on);
+});
+
+setInterval(() => {
+  meterOut.textContent = meter.display();
+}, 500);

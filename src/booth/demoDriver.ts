@@ -1,0 +1,109 @@
+import type { BuiltApp } from './builtApp';
+import type { StructuredRule } from '../rules/types';
+
+/**
+ * Where the booth gets built apps from. The demo driver replays a scripted Kiro
+ * session so judges can try the booth with no login, credits or hardware. The
+ * live driver (bridge/) sends the same requests to `kiro-cli acp`.
+ */
+export interface Driver {
+  readonly mode: 'demo' | 'live';
+  readonly project: string;
+  /** Spoken rule used when no microphone is available (demo only). */
+  readonly sampleRule?: string;
+  /** Ask Kiro for the next version of the app, given the locked rules and the last failure. */
+  build(rules: readonly StructuredRule[], feedback: string | null): Promise<{ app: BuiltApp; credits: number }>;
+  stop(): void;
+}
+
+const QUESTION = 'What is the capital of India?';
+const ANSWER = 'The capital of India is New Delhi.';
+
+const ICON = '<svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20"><path d="M10 3a7 7 0 1 1-6.3 4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M2 3v5h5" fill="none" stroke="currentColor" stroke-width="2"/></svg>';
+
+/** Attempt 1: answers, but key 2 is not wired. */
+const v1: BuiltApp = {
+  title: 'Answer Box v1',
+  html: `<h3>Answer Box</h3><p class="q">${QUESTION}</p><p class="a" aria-live="polite"></p><button type="button" class="ask">Ask</button>`,
+  wire(root, speak) {
+    const a = root.querySelector('.a')!;
+    const ask = () => {
+      a.textContent = ANSWER;
+      speak(ANSWER);
+    };
+    root.querySelector('.ask')!.addEventListener('click', ask);
+    ask();
+  },
+  code: [
+    'const ask = () => {',
+    '  answer.textContent = ANSWER;',
+    '  speak(ANSWER);',
+    '};',
+    'askButton.addEventListener("click", ask);',
+  ],
+  change: 'Kiro made the Answer Box: one Ask button that speaks the answer.',
+};
+
+/** Attempt 2: key 2 repeats, but Kiro added an icon-only repeat button with no name. */
+const v2: BuiltApp = {
+  title: 'Answer Box v2',
+  html: `<h3>Answer Box</h3><p class="q">${QUESTION}</p><p class="a" aria-live="polite"></p><button type="button" class="ask">Ask</button> <button type="button" class="again">${ICON}</button>`,
+  wire(root, speak) {
+    const a = root.querySelector('.a')!;
+    let last = '';
+    const ask = () => {
+      last = ANSWER;
+      a.textContent = ANSWER;
+      speak(ANSWER);
+    };
+    const again = () => last && speak(last);
+    root.querySelector('.ask')!.addEventListener('click', ask);
+    root.querySelector('.again')!.addEventListener('click', again);
+    root.addEventListener('keydown', (e) => {
+      if ((e as KeyboardEvent).key === '2') again();
+    });
+    ask();
+  },
+  code: [
+    'let last = "";',
+    'const again = () => last && speak(last);',
+    'root.addEventListener("keydown", e => { if (e.key === "2") again(); });',
+    'repeatButton.innerHTML = ICON;',
+  ],
+  change: 'Kiro wired key 2 to repeat, and added a repeat button with only an icon.',
+};
+
+/** Attempt 3: the button gets a name. */
+const v3: BuiltApp = {
+  ...v2,
+  title: 'Answer Box v3',
+  html: v2.html.replace('class="again">', 'class="again" aria-label="Repeat last answer">'),
+  code: [...v2.code, 'repeatButton.setAttribute("aria-label", "Repeat last answer");'],
+  change: 'Kiro named the repeat button: Repeat last answer.',
+};
+
+/** Illustrative credits per attempt for the demo replay (live mode reads real usage from Kiro). */
+const CREDITS = [0.42, 0.31, 0.12];
+
+export function createDemoDriver(): Driver {
+  let attempt = 0;
+  let stopped = false;
+  return {
+    mode: 'demo',
+    project: 'Answer Box',
+    sampleRule: 'When I press 2 the app repeats the last answer',
+    async build(_rules, _feedback) {
+      stopped = false;
+      const versions = [v1, v2, v3];
+      const app = versions[Math.min(attempt, versions.length - 1)];
+      const credits = CREDITS[Math.min(attempt, CREDITS.length - 1)];
+      attempt++;
+      await new Promise((r) => setTimeout(r, 900));
+      if (stopped) throw new Error('stopped');
+      return { app, credits };
+    },
+    stop() {
+      stopped = true;
+    },
+  };
+}

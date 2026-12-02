@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="Code Booth: India's STD/PCO phone booth, revived as a voice coding booth for blind developers. Speak the rule. The rule decides." />
+    <title>Code Booth</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23f5c400'/%3E%3Ctext x='16' y='22' font-size='14' text-anchor='middle' font-family='monospace' font-weight='bold' fill='%23111'%3ESTD%3C/text%3E%3C/svg%3E" />
+  </head>
+  <body>
+    <a class="skip" href="#keypad">Skip to keypad</a>
+    <div class="layout">
+      <main class="booth" aria-labelledby="sign-title">
+        <header class="sign">
+          <h1 id="sign-title"><span class="neon">STD · ISD · PCO</span> <strong>CODE</strong></h1>
+          <p class="tagline">Speak the rule. The rule decides.</p>
+        </header>
+
+        <section class="meter" aria-labelledby="meter-label">
+          <h2 id="meter-label" class="meter-label">Meter</h2>
+          <output id="meter" class="meter-display" aria-describedby="meter-label">00:00 · 0.00 cr</output>
+        </section>
+
+        <section class="handset" aria-label="Receiver">
+          <button id="receiver" type="button" class="receiver" aria-pressed="false">Lift receiver</button>
+          <p id="state" class="state">On hook. Lift the receiver or press any key.</p>
+        </section>
+
+        <section class="captions-wrap" aria-labelledby="captions-label">
+          <h2 id="captions-label" class="sr-only">What the booth says</h2>
+          <p id="captions" class="captions" aria-live="polite" aria-atomic="true">…</p>
+        </section>
+
+        <section id="keypad" class="keypad" aria-label="Keypad" tabindex="-1"></section>
+
+        <section class="controls" aria-label="Booth settings">
+          <button id="plain" type="button" aria-pressed="false">Plain mode (no sounds)</button>
+          <button id="contrast" type="button" aria-pressed="false">High contrast</button>
+          <form id="typed" class="typed">
+            <label for="typed-input">No microphone? Type your rule</label>
+            <input id="typed-input" type="text" autocomplete="off" placeholder="When I press 2 the app repeats the last answer" />
+            <button type="submit">Send</button>
+          </form>
+        </section>
+        <p class="mode" id="mode"></p>
+      </main>
+
+      <aside class="workbench" aria-labelledby="bench-title">
+        <h2 id="bench-title">What the student is building</h2>
+        <section aria-labelledby="rules-title">
+          <h3 id="rules-title">Locked rules</h3>
+          <ol id="rules" class="rules"><li class="empty">None yet. Press 8 and say what done means.</li></ol>
+        </section>
+        <section aria-labelledby="app-title">
+          <h3 id="app-title">The app Kiro built</h3>
+          <div id="target" class="target"><p class="empty">Nothing built yet.</p></div>
+        </section>
+        <section aria-labelledby="checks-title">
+          <h3 id="checks-title">Checks</h3>
+          <ul id="checks" class="checks"></ul>
+        </section>
+      </aside>
+    </div>
+    <footer class="foot">
+      <p>Built with <a href="https://kiro.dev">Kiro</a> for Kiroween 2026 · <a href="https://github.com/spacenos-cto/code-booth">Source (MIT)</a> · Keys: 0–9, *, # · Esc hangs up</p>
+    </footer>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
