@@ -1,0 +1,19 @@
+# Kiro log: what Kiro did, what it got wrong, how we fixed it
+
+Honest record for the write-up. Credits are from the Kiro usage page (Free plan, 50/month).
+
+| # | Date | Kiro run | Result | What went wrong | Fix |
+|---|---|---|---|---|---|
+| 1 | 2 Dec | Steering: 4 files (product, voice, a11y, tech) | Done | `a11y.md` used `inclusion: fileMatch "pattern"` on one line, so the file would never load. Also 3 wrong facts (judges "assess through the booth"; "speak numbers as digits"; hang-up didn't say where work is saved) | Fixed by hand: `fileMatchPattern:` line; facts corrected |
+| 2 | 2 Dec | Spec mode: `speak-the-rule` (8 EARS requirements, design, 10 tasks, 5 correctness properties) | Done | — | — |
+| 3 | 2 Dec | Hooks: `lock-rules`, `a11y-on-save` | Done | `lock-rules` only blocked an edit whose *new* text kept the LOCKED header, so an edit that deleted the header slipped through. Used `/dev/stdin` (fails on Windows). Wrote CLI-agent hooks only | Fixed: block any write to an already-locked file; portable stdin; tested (locked → exit 2, new file → 0). Added IDE `.kiro.hook` versions |
+| — | 2 Dec | Runs 1–3 total | **2.21 credits** | | |
+| 4 | 2 Dec | Tasks STR-01..07 | Only STR-01 + part of STR-02 | Windows Smart App Control blocked rollup's unsigned native binary. Kiro spent the run patching `node_modules/rollup` instead of stopping, then got throttled | Reverted Kiro's node_modules edits; switched to `@rollup/wasm-node` via npm `overrides`. Next prompt said: "environment failure → stop and report" |
+| — | 2 Dec | Run 4 | **≈5.8 credits** (8 used total) | | |
+| 5 | 2 Dec | Tasks STR-02..07 (parser phrases, readBack, lockedTestWriter, ruleGate, approveRule) | Done: 27 new tests, all pass | **The locked test was a placeholder: `expect(true).toBe(true)` with a comment "replace body, never the header".** A locked rule that always passes checks nothing, and "replace the body" contradicts "locked" | `renderLockedTest` now embeds the rule as JSON and runs the real `checkRule` against the student's app. New test proves the same locked rule fails Kiro's try 1 and passes try 3 |
+
+## Takeaways (for the write-up)
+
+1. **Steering was cheap and stuck:** every later run followed the 20-word voice rule and the folder layout without being reminded.
+2. **Kiro's "done" is not proof:** its own tests passed while the locked rule checked nothing. That is exactly why Code Booth only trusts the student's locked rule.
+3. **Tell Kiro when to stop:** one prompt line ("environment failure → stop and report") would have saved most of run 4.

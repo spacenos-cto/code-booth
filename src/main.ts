@@ -2,6 +2,7 @@ import './style.css';
 import { KEY_ORDER, KEYMAP, KEY_WORDS, keyFromEvent, spokenKey, type BoothKey } from './keypad/keymap';
 import { createMeter } from './meter/meter';
 import { createRuleParser } from './rules/ruleParser';
+import { renderLockedTest } from './rules/lockedTestWriter';
 import type { StructuredRule } from './rules/types';
 import { screenFreeCheck } from './screenfree/screenFreeCheck';
 import { createListener } from './voice/listen';
@@ -89,7 +90,11 @@ function renderRule(rule: StructuredRule, n: number) {
   const li = document.createElement('li');
   li.innerHTML = `<span></span><span class="lock"></span>`;
   li.children[0].textContent = describeRule(rule);
-  li.children[1].textContent = `tests/rules/${rule.id}.test.ts · // LOCKED: spoken rule ${n} - Kiro cannot edit`;
+  li.children[1].textContent = `Rule ${n} · tests/rules/${rule.id}.test.ts · locked, Kiro cannot edit`;
+  const details = document.createElement('details');
+  details.innerHTML = '<summary>Show the locked test</summary><pre class="locked-code"></pre>';
+  details.querySelector('pre')!.textContent = renderLockedTest(rule);
+  li.appendChild(details);
   rulesList.appendChild(li);
 }
 

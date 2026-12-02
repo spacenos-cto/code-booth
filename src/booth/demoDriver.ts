@@ -22,7 +22,7 @@ const ANSWER = 'The capital of India is New Delhi.';
 const ICON = '<svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20"><path d="M10 3a7 7 0 1 1-6.3 4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M2 3v5h5" fill="none" stroke="currentColor" stroke-width="2"/></svg>';
 
 /** Attempt 1: answers, but key 2 is not wired. */
-const v1: BuiltApp = {
+export const answerBoxV1: BuiltApp = {
   title: 'Answer Box v1',
   html: `<h3>Answer Box</h3><p class="q">${QUESTION}</p><p class="a" aria-live="polite"></p><button type="button" class="ask">Ask</button>`,
   wire(root, speak) {
@@ -45,7 +45,7 @@ const v1: BuiltApp = {
 };
 
 /** Attempt 2: key 2 repeats, but Kiro added an icon-only repeat button with no name. */
-const v2: BuiltApp = {
+export const answerBoxV2: BuiltApp = {
   title: 'Answer Box v2',
   html: `<h3>Answer Box</h3><p class="q">${QUESTION}</p><p class="a" aria-live="polite"></p><button type="button" class="ask">Ask</button> <button type="button" class="again">${ICON}</button>`,
   wire(root, speak) {
@@ -74,11 +74,11 @@ const v2: BuiltApp = {
 };
 
 /** Attempt 3: the button gets a name. */
-const v3: BuiltApp = {
-  ...v2,
+export const answerBoxV3: BuiltApp = {
+  ...answerBoxV2,
   title: 'Answer Box v3',
-  html: v2.html.replace('class="again">', 'class="again" aria-label="Repeat last answer">'),
-  code: [...v2.code, 'repeatButton.setAttribute("aria-label", "Repeat last answer");'],
+  html: answerBoxV2.html.replace('class="again">', 'class="again" aria-label="Repeat last answer">'),
+  code: [...answerBoxV2.code, 'repeatButton.setAttribute("aria-label", "Repeat last answer");'],
   change: 'Kiro named the repeat button: Repeat last answer.',
 };
 
@@ -94,7 +94,7 @@ export function createDemoDriver(): Driver {
     sampleRule: 'When I press 2 the app repeats the last answer',
     async build(_rules, _feedback) {
       stopped = false;
-      const versions = [v1, v2, v3];
+      const versions = [answerBoxV1, answerBoxV2, answerBoxV3];
       const app = versions[Math.min(attempt, versions.length - 1)];
       const credits = CREDITS[Math.min(attempt, CREDITS.length - 1)];
       attempt++;

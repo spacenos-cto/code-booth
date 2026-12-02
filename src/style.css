@@ -109,3 +109,6 @@ a { color: var(--neon); }
   .key .digit { font-size: 26px; }
   .captions { font-size: 18px; }
 }
+.rules details { margin-top: 4px; }
+.rules summary { cursor: pointer; font-size: 14px; color: var(--neon); }
+.locked-code { background: #0b0b0b; color: #d6ffd6; font: 12px/1.45 ui-monospace, monospace; padding: 10px; border-radius: 8px; overflow-x: auto; white-space: pre; max-width: 100%; }
