@@ -12,7 +12,9 @@ import { createHash } from 'node:crypto';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { WebSocketServer } from 'ws';
+import { createServer } from 'node:http';
 import { AcpClient } from './acp.mjs';
+import { createPhone } from './phone.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const arg = (name, dflt) => {
@@ -24,6 +26,21 @@ const PORT = Number(arg('port', '8787'));
 const PUSH = process.argv.includes('--push');
 const KIRO = arg('kiro', process.env.KIRO_CLI ?? 'kiro-cli');
 const LOG = join(WORKSPACE, '.booth-bridge.log');
+// Phone line (Twilio). Off unless --phone; then it refuses to start without its guards configured.
+const PHONE = process.argv.includes('--phone');
+const PHONE_CFG = {
+  authToken: process.env.TWILIO_AUTH_TOKEN ?? '',
+  publicUrl: (process.env.BOOTH_PUBLIC_URL ?? '').replace(/\/$/, ''),
+  callers: (process.env.BOOTH_CALLERS ?? '').split(',').map((s) => s.trim()).filter(Boolean),
+  maxMinutes: Number(process.env.BOOTH_MAX_MINUTES ?? 10),
+  maxTasks: Number(process.env.BOOTH_MAX_TASKS ?? 3),
+  voice: process.env.BOOTH_VOICE ?? 'Polly.Aditi',
+  promptBase: process.env.BOOTH_PROMPT_BASE,
+};
+if (PHONE && (!PHONE_CFG.authToken || !PHONE_CFG.publicUrl || PHONE_CFG.callers.length === 0)) {
+  console.error('--phone needs TWILIO_AUTH_TOKEN, BOOTH_PUBLIC_URL and BOOTH_CALLERS (comma-separated E.164 numbers) in the environment.');
+  process.exit(1);
+}
 
 if (!existsSync(join(WORKSPACE, 'package.json'))) {
   console.error(`Workspace not found: ${WORKSPACE}\nClone the repo there and run npm install first.`);
@@ -144,9 +161,14 @@ async function decidePermission(params) {
   if (tc.kind === 'read' || tc.kind === 'search' || tc.kind === 'think') return pick(true);
   const isEdit = tc.kind === 'edit' || /write|replace|edit|create/i.test(String(tc.title ?? ''));
   if (isEdit && paths.length > 0 && paths.every((p) => p.endsWith('src/app.ts'))) return pick(true);
-  const askId = ++askSeq;
-  emit({ type: 'ask', askId, question: `Kiro wants to: ${title}.` });
-  const allow = await new Promise((r) => pendingAsks.set(askId, r));
+  let allow;
+  if (phone?.active()) {
+    allow = await phone.ask(`Kiro wants to ${title}.`);
+  } else {
+    const askId = ++askSeq;
+    emit({ type: 'ask', askId, question: `Kiro wants to: ${title}.` });
+    allow = await new Promise((r) => pendingAsks.set(askId, r));
+  }
   log(`[student] ${allow ? 'allowed' : 'denied'}: ${title}`);
   return pick(allow);
 }
@@ -293,10 +315,42 @@ const handlers = {
   },
 };
 
-// ---- WebSocket server (localhost only) ---------------------------------------------
+// ---- phone line -------------------------------------------------------------------
+const phone = PHONE
+  ? createPhone({
+      handlers,
+      log,
+      cfg: PHONE_CFG,
+      parseRule: (text) => JSON.parse(nodeBin('node_modules/vite-node/vite-node.mjs', ['scripts/lock-rule.ts', '--dry', '--task', 'phone', text]).trim().split('\n').pop()),
+    })
+  : null;
+
+// ---- HTTP (Twilio webhooks) + WebSocket (booth page), localhost only ------------------
+const http = createServer(async (req, res) => {
+  const url = new URL(req.url ?? '/', 'http://localhost');
+  const m = url.pathname.match(/^\/twilio\/(\w+)$/);
+  if (!phone || req.method !== 'POST' || !m) {
+    res.writeHead(404).end('not found');
+    return;
+  }
+  let raw = '';
+  for await (const chunk of req) {
+    raw += chunk;
+    if (raw.length > 20_000) return res.writeHead(413).end();
+  }
+  const body = Object.fromEntries(new URLSearchParams(raw));
+  const query = Object.fromEntries(url.searchParams);
+  try {
+    const out = await phone.handle(m[1], body, query, req.headers['x-twilio-signature'], url.pathname + url.search);
+    res.writeHead(out.status, { 'Content-Type': out.status === 200 ? 'text/xml' : 'text/plain' }).end(out.body);
+  } catch (e) {
+    log(`[phone error] ${e.message}`);
+    res.writeHead(500).end();
+  }
+});
+http.listen(PORT, '127.0.0.1');
 const wss = new WebSocketServer({
-  host: '127.0.0.1',
-  port: PORT,
+  server: http,
   verifyClient: ({ origin }) => !origin || /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin) || origin === 'https://spacenos-cto.github.io',
 });
 wss.on('connection', (ws) => {
@@ -324,4 +378,4 @@ wss.on('connection', (ws) => {
     }
   });
 });
-log(`Code Booth bridge on ws://127.0.0.1:${PORT}  workspace=${WORKSPACE}  kiro=${KIRO}${PUSH ? '  (push on hang-up)' : ''}`);
+log(`Code Booth bridge on ws://127.0.0.1:${PORT}  workspace=${WORKSPACE}  kiro=${KIRO}${PUSH ? '  (push on hang-up)' : ''}${phone ? `  phone line ON for ${PHONE_CFG.callers.length} caller(s), ${PHONE_CFG.maxMinutes} min, ${PHONE_CFG.maxTasks} tasks max` : ''}`);

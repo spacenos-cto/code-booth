@@ -8,6 +8,9 @@ import { createRuleParser } from '../src/rules/ruleParser';
 import { createLockedTestWriter } from '../src/rules/lockedTestWriter';
 
 const args = process.argv.slice(2);
+const dryFlag = args.indexOf('--dry');
+const dry = dryFlag >= 0;
+if (dry) args.splice(dryFlag, 1);
 const taskFlag = args.indexOf('--task');
 const taskId = taskFlag >= 0 ? args.splice(taskFlag, 2)[1] : 'answer-box';
 const text = args.join(' ').trim();
@@ -15,6 +18,11 @@ const text = args.join(' ').trim();
 const parser = createRuleParser();
 let parsed = parser.parse(text, taskId);
 while (parsed.ok && existsSync(`tests/rules/${parsed.rule.id}.test.ts`)) parsed = parser.parse(text, taskId);
+if (dry) {
+  // Read-back only (phone line): parse, never write.
+  console.log(JSON.stringify(parsed));
+  process.exit(0);
+}
 if (!parsed.ok) {
   console.error(`I did not understand that rule: ${parsed.reason}`);
   process.exit(1);
