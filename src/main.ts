@@ -25,7 +25,11 @@ const checks = $('checks');
 const typedForm = $<HTMLFormElement>('typed');
 const typedInput = $<HTMLInputElement>('typed-input');
 
-const speaker = createSpeaker(browserSynth(), (line) => {
+/** ?quick: instant silent speech and no microphone, for automated keyboard-only tests. */
+const quick = new URLSearchParams(location.search).has('quick');
+const synth = quick ? { speak: () => new Promise<void>((r) => setTimeout(r, 20)), cancel: () => undefined } : browserSynth();
+
+const speaker = createSpeaker(synth, (line) => {
   captions.textContent = line;
 });
 const sounds = createSounds(() => speaker.idle());
@@ -51,7 +55,7 @@ async function listen(): Promise<string | null> {
     return t;
   }
   const typed = new Promise<string>((r) => (typedWaiter = r));
-  const spoken = listener.available() ? listener.listen() : new Promise<null>((r) => setTimeout(() => r(null), 6000));
+  const spoken = !quick && listener.available() ? listener.listen() : new Promise<null>((r) => setTimeout(() => r(null), quick ? 300 : 6000));
   const heard = await Promise.race([typed, spoken]);
   typedWaiter = null;
   listener.cancel();

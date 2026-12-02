@@ -3,6 +3,8 @@
 **India's dead STD/PCO phone booth, revived as a voice coding booth for blind developers.**
 Lift the receiver, say what "done" means, and Kiro builds it. Built for Kiroween 2026 (Resurrection).
 
+**Try it live (no login):** https://spacenos-cto.github.io/code-booth/
+
 > **Speak the rule. The rule decides.**
 > Your spoken rule becomes a locked test that Kiro can't edit. Kiro's code counts only if it passes.
 > Then the booth checks the app with keyboard and voice only. Built without a screen, proven without a screen.
@@ -35,6 +37,7 @@ Sounds: rising chime = passed · creaking door = a rule test failed · whisper =
 ```bash
 npm test        # Vitest + fast-check property tests
 npm run typecheck
+npm run e2e       # keyboard-only run in real Chrome: every stop named, full rule loop
 ```
 
 ## How Kiro was used
