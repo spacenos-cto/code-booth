@@ -175,6 +175,7 @@ const handlers = {
   },
 
   async lock({ text }) {
+    if (!branch) throw new Error('Lift the receiver first');
     mkdirSync(RULES_DIR, { recursive: true });
     const out = nodeBin('node_modules/vite-node/vite-node.mjs', ['scripts/lock-rule.ts', '--task', 'student', text]);
     const res = JSON.parse(out.trim().split('\n').pop());
@@ -185,6 +186,7 @@ const handlers = {
   },
 
   async task({ feedback }) {
+    if (!branch) throw new Error('Lift the receiver first');
     if (!acp || !sessionId) throw new Error('Kiro is not connected');
     attempt++;
     const before = rulesFingerprint();
