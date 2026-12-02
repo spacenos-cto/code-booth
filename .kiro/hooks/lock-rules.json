@@ -1,0 +1,15 @@
+{
+  "name": "lock-rules",
+  "hooks": [
+    {
+      "name": "lock-rules",
+      "trigger": "preToolUse",
+      "matcher": "write",
+      "action": {
+        "type": "command",
+        "command": "node -e \"const fs=require('fs');const ev=JSON.parse(fs.readFileSync(0,'utf8'));const ops=(ev.tool_input&&ev.tool_input.operations)||[];const hit=ops.map(o=>(o.path||'').replace(/\\\\/g,'/')).filter(p=>/(^|\\/)tests\\/rules\\//.test(p));for(const p of hit){let s='';try{s=fs.readFileSync(p,'utf8')}catch(e){}if(s.startsWith('// LOCKED:')){process.stderr.write('Locked rule '+p+' can only change through the speak-the-rule flow.');process.exit(2)}}process.exit(0)\""
+      },
+      "timeout": 15
+    }
+  ]
+}

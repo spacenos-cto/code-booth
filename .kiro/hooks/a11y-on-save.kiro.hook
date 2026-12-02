@@ -1,0 +1,17 @@
+{
+  "enabled": true,
+  "name": "Accessibility check on save",
+  "description": "Runs the accessibility tests whenever a booth source file is saved.",
+  "version": "1",
+  "when": {
+    "type": "fileEdited",
+    "patterns": [
+      "src/**/*.ts",
+      "src/**/*.html"
+    ]
+  },
+  "then": {
+    "type": "askAgent",
+    "prompt": "Run npx vitest run tests/a11y. Report each failing control in one short line: file, control, what is missing (accessible name, keyboard reach, or focus). If all pass, say 'Accessibility: all controls labelled.'"
+  }
+}

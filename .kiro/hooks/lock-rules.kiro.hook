@@ -1,0 +1,16 @@
+{
+  "enabled": true,
+  "name": "Lock spoken rules",
+  "description": "Blocks edits to locked rule tests that did not come from the speak-the-rule flow.",
+  "version": "1",
+  "when": {
+    "type": "fileEdited",
+    "patterns": [
+      "tests/rules/**/*.ts"
+    ]
+  },
+  "then": {
+    "type": "askAgent",
+    "prompt": "A file under tests/rules/ was edited. If it starts with the '// LOCKED:' header and the edit did not come from the speak-the-rule flow (src/rules/lockedTestWriter.ts creating a new file), revert the edit with git checkout on that file and explain why in one sentence under 20 words."
+  }
+}
