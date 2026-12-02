@@ -44,7 +44,7 @@ npm run e2e       # keyboard-only run in real Chrome: every stop named, full rul
 
 **Live line (real Kiro):** clone the repo again as `../booth-workspace` and run `npm ci` there, then `node bridge/server.mjs --workspace ../booth-workspace` and open the booth with `?live`. The bridge drives `kiro-cli acp`, locks rules as test files on a new branch, runs the checks itself, and asks the student before any risky step.
 
-Everything Kiro made is in [`.kiro/`](.kiro): steering (product, voice, accessibility, tech), the `speak-the-rule` spec (EARS requirements, design, tasks), and hooks (`lock-rules`, `a11y-on-save`). Full write-up coming.
+Everything Kiro made is in [`.kiro/`](.kiro): steering (product, voice, accessibility, tech), the `speak-the-rule` spec (EARS requirements, design, tasks), and hooks (`lock-rules`, `a11y-on-save`). Full write-up: [docs/WRITEUP.md](docs/WRITEUP.md). Every Kiro mistake and its credits: [docs/kiro-log.md](docs/kiro-log.md).
 
 ## Licence
 
