@@ -3,46 +3,84 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#0b1020" />
     <meta name="description" content="Code Booth: India's STD/PCO phone booth, revived as a voice coding booth for blind developers. Speak the rule. The rule decides." />
     <title>Code Booth</title>
-    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23f5c400'/%3E%3Ctext x='16' y='22' font-size='14' text-anchor='middle' font-family='monospace' font-weight='bold' fill='%23111'%3ESTD%3C/text%3E%3C/svg%3E" />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23ffd200'/%3E%3Crect x='2' y='2' width='28' height='28' rx='5' fill='none' stroke='%23d7261e' stroke-width='2'/%3E%3Ctext x='16' y='21' font-size='11' text-anchor='middle' font-family='Arial Black,Arial' font-weight='900' fill='%23111'%3EPCO%3C/text%3E%3C/svg%3E" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Anton&family=Hind:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;600&family=Share+Tech+Mono&display=swap" rel="stylesheet" />
   </head>
   <body>
+    <!-- Night street behind the booth: decorative only -->
+    <div class="night" aria-hidden="true">
+      <div class="moon"></div>
+      <svg class="skyline" viewBox="0 0 1200 260" preserveAspectRatio="none">
+        <path d="M0 260V150h60v-40h50v60h40V90h70v70h30v-50h60v80h50V70h40l20-20 20 20h30v100h50v-60h70v90h40V100h60v40h30v-30h70v70h40v-90h80v120h50v-50h60v70h70V120h40v60h40v80z" />
+        <g class="windows">
+          <rect x="120" y="110" width="8" height="10" /><rect x="140" y="130" width="8" height="10" /><rect x="380" y="90" width="8" height="10" /><rect x="400" y="120" width="8" height="10" />
+          <rect x="560" y="120" width="8" height="10" /><rect x="700" y="130" width="8" height="10" /><rect x="720" y="110" width="8" height="10" /><rect x="880" y="140" width="8" height="10" />
+          <rect x="1010" y="140" width="8" height="10" /><rect x="1100" y="150" width="8" height="10" />
+        </g>
+      </svg>
+      <div class="lamp"><span></span></div>
+      <div class="road"></div>
+    </div>
+
     <a class="skip" href="#keypad">Skip to keypad</a>
     <div class="layout">
       <main class="booth" aria-labelledby="sign-title">
-        <header class="sign">
-          <h1 id="sign-title"><span class="neon">STD · ISD · PCO</span> <strong>CODE</strong></h1>
+        <div class="tubelight" aria-hidden="true"></div>
+        <header class="board">
+          <p class="board-hi" lang="hi" aria-hidden="true">एस.टी.डी. · आई.एस.डी. · पी.सी.ओ.</p>
+          <h1 id="sign-title"><span class="board-en">STD · ISD · PCO</span> <strong class="board-code">CODE</strong></h1>
           <p class="tagline">Speak the rule. The rule decides.</p>
         </header>
 
-        <section class="meter" aria-labelledby="meter-label">
-          <h2 id="meter-label" class="meter-label">Meter</h2>
-          <output id="meter" class="meter-display" aria-describedby="meter-label">00:00 · 0.00 cr</output>
-        </section>
+        <div class="cabin">
+          <section class="meter" aria-labelledby="meter-label">
+            <h2 id="meter-label" class="meter-label">Meter <span aria-hidden="true">· time · Kiro credits</span></h2>
+            <div class="led">
+              <span class="led-ghost" aria-hidden="true">88:88 · 8.88 cr</span>
+              <output id="meter" class="meter-display" aria-describedby="meter-label">00:00 · 0.00 cr</output>
+            </div>
+          </section>
 
-        <section class="handset" aria-label="Receiver">
-          <button id="receiver" type="button" class="receiver" aria-pressed="false">Lift receiver</button>
-          <p id="state" class="state">On hook. Lift the receiver or press any key.</p>
-        </section>
+          <div class="desk">
+            <section class="phone" aria-label="Telephone">
+              <div class="cradle">
+                <button id="receiver" type="button" class="receiver" aria-pressed="false">
+                  <svg class="handset" viewBox="0 0 260 70" aria-hidden="true">
+                    <path d="M18 18c0-9 7-14 16-14h192c9 0 16 5 16 14v14c0 8-6 13-14 13h-22c-8 0-13-5-14-12l-1-6H69l-1 6c-1 7-6 12-14 12H32c-8 0-14-5-14-13z" />
+                    <g class="grille"><circle cx="44" cy="22" r="2.5" /><circle cx="52" cy="22" r="2.5" /><circle cx="48" cy="30" r="2.5" /><circle cx="210" cy="22" r="2.5" /><circle cx="218" cy="22" r="2.5" /><circle cx="214" cy="30" r="2.5" /></g>
+                  </svg>
+                  <span class="receiver-label">Lift receiver</span>
+                </button>
+                <svg class="cord" viewBox="0 0 40 120" aria-hidden="true"><path d="M20 0c14 6-14 12 0 18s-14 12 0 18-14 12 0 18-14 12 0 18-14 12 0 18-14 12 0 18" /></svg>
+              </div>
+              <p class="brand" aria-hidden="true">BHARAT · TELE</p>
+              <section id="keypad" class="keypad" aria-label="Keypad" tabindex="-1"></section>
+            </section>
 
-        <section class="captions-wrap" aria-labelledby="captions-label">
-          <h2 id="captions-label" class="sr-only">What the booth says</h2>
-          <p id="captions" class="captions" aria-live="polite" aria-atomic="true">…</p>
-        </section>
+            <section class="slip" aria-labelledby="captions-label">
+              <h2 id="captions-label" class="slip-head">PCO receipt <span aria-hidden="true">· what the booth says</span></h2>
+              <p id="state" class="state">On hook. Lift the receiver or press any key.</p>
+              <p id="captions" class="captions" aria-live="polite" aria-atomic="true">…</p>
+              <p class="slip-foot" aria-hidden="true">** THANK YOU · VISIT AGAIN **</p>
+            </section>
+          </div>
 
-        <section id="keypad" class="keypad" aria-label="Keypad" tabindex="-1"></section>
-
-        <section class="controls" aria-label="Booth settings">
-          <button id="plain" type="button" aria-pressed="false">Plain mode (no sounds)</button>
-          <button id="contrast" type="button" aria-pressed="false">High contrast</button>
-          <form id="typed" class="typed">
-            <label for="typed-input">No microphone? Type your rule</label>
-            <input id="typed-input" type="text" autocomplete="off" placeholder="When I press 2 the app repeats the last answer" />
-            <button type="submit">Send</button>
-          </form>
-        </section>
-        <p class="mode" id="mode"></p>
+          <section class="controls" aria-label="Booth settings">
+            <button id="plain" type="button" aria-pressed="false">Plain mode (no sounds)</button>
+            <button id="contrast" type="button" aria-pressed="false">High contrast</button>
+            <form id="typed" class="typed">
+              <label for="typed-input">No microphone? Type your rule</label>
+              <input id="typed-input" type="text" autocomplete="off" placeholder="When I press 2 the app repeats the last answer" />
+              <button type="submit">Send</button>
+            </form>
+          </section>
+          <p class="mode" id="mode"></p>
+        </div>
       </main>
 
       <aside class="workbench" aria-labelledby="bench-title">
@@ -58,6 +96,15 @@
         <section aria-labelledby="checks-title">
           <h3 id="checks-title">Checks</h3>
           <ul id="checks" class="checks"></ul>
+        </section>
+        <section class="legend" aria-labelledby="legend-title">
+          <h3 id="legend-title">Sounds</h3>
+          <ul>
+            <li><b>Rising chime</b>: all rules passed</li>
+            <li><b>Creaking door</b>: a rule test failed</li>
+            <li><b>Whisper</b>: a ghost (a control with no name)</li>
+            <li><b>Line crackle</b>: Kiro is working</li>
+          </ul>
         </section>
       </aside>
     </div>

@@ -32,6 +32,10 @@ const synth = quick ? { speak: () => new Promise<void>((r) => setTimeout(r, 20))
 
 const speaker = createSpeaker(synth, (line) => {
   captions.textContent = line;
+  // Each new line "prints" on the receipt.
+  captions.classList.remove('print');
+  void captions.offsetWidth;
+  captions.classList.add('print');
 });
 const sounds = createSounds(() => speaker.idle());
 const listener = createListener();
@@ -148,8 +152,10 @@ const session = createSession(
     onState: (s) => {
       stateText.textContent = STATE_TEXT[s];
       const off = s === 'on-hook';
-      receiver.textContent = off ? 'Lift receiver' : 'Hang up';
+      receiver.querySelector('.receiver-label')!.textContent = off ? 'Lift receiver' : 'Hang up';
       receiver.setAttribute('aria-pressed', String(!off));
+      document.body.classList.toggle('offhook', !off);
+      document.body.dataset.state = s;
     },
     onRuleLocked: (rule) => renderRule(rule, session.rules().length),
     onRuleResult: (o) => addCheck(o.passed ? 'pass' : 'fail', `Try ${attempt}, rule: ${o.reason}`),
