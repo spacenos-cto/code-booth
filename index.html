@@ -4,8 +4,8 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#1b1730" />
-    <meta name="description" content="Code Booth: a dead phone booth, brought back to life as a voice coding booth for blind developers. Speak the rule. The rule decides." />
-    <title>Code Booth</title>
+    <meta name="description" content="Code Booth: vibe coding for blind developers. Say what you want, Kiro builds it, the booth proves it works without a screen." />
+    <title>Code Booth · Vibe coding for blind developers</title>
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%231d4f9c'/%3E%3Cpath d='M10 9h12v14H10z' fill='%23f4f8ff'/%3E%3C/svg%3E" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -30,7 +30,7 @@
                 </section>
                 <section class="voice" aria-labelledby="captions-label">
                   <h2 id="captions-label" class="sr-only">What the booth says</h2>
-                  <p id="state" class="state">Press any key to start.</p>
+                  <p id="state" class="state">Lift the receiver to vibe-code by voice.</p>
                   <p id="captions" class="captions" aria-live="polite" aria-atomic="true"></p>
                 </section>
               </div>
@@ -91,13 +91,19 @@
 
       <section class="street" aria-labelledby="sign-title">
         <h1 id="sign-title">Code Booth</h1>
-        <p class="tagline">Speak the rule. The rule decides.</p>
-        <p class="story"><strong>A dead phone booth, brought back to life.</strong> Phone booths vanished when mobiles arrived, from Main Street to India's yellow STD/PCO booths. This one is back, so blind developers can build apps by voice with Kiro.</p>
+        <p class="usp">Vibe coding for blind developers.</p>
+        <p class="usp-sub">Say what you want. Kiro builds it. The booth proves it works without a screen.</p>
+        <ul class="facts">
+          <li><b>3 keys</b> from idea to a tested app</li>
+          <li><b>No screen</b>, no mouse, no code editor</li>
+          <li><b>Works offline</b>: speech runs on the device</li>
+        </ul>
         <ol class="how">
-          <li><b>Lift</b> the receiver, or press any key.</li>
-          <li><b>8</b> say what “done” means · <b>1</b> lock it as a test.</li>
-          <li><b>3</b> Kiro builds. It only counts if your rule passes, with no screen needed.</li>
+          <li><b>8</b> say what “done” means</li>
+          <li><b>1</b> lock it as a test Kiro can't edit</li>
+          <li><b>3</b> Kiro builds until your rule passes</li>
         </ol>
+        <p class="story">A dead phone booth, brought back to life. Booths vanished when mobiles arrived, from Main Street to India's yellow STD/PCO booths. This one lets blind developers build apps by voice.</p>
         <button id="sr-mode" class="pill" type="button" aria-pressed="false">Screen reader mode</button>
         <p class="foot"><a href="https://github.com/spacenos-cto/code-booth">Source</a> · Built with <a href="https://kiro.dev">Kiro</a> for Kiroween 2026 · Esc hangs up</p>
       </section>

@@ -2,7 +2,9 @@
 
 > Paste section by section into the Devpost form. Lines marked **[FILL]** need real facts before submitting. Never fill them with guesses.
 
-**Tagline:** A dead phone booth, brought back to life as a coding booth for blind developers. Speak the rule. The rule decides.
+**Tagline:** Vibe coding for blind developers. Say what you want, Kiro builds it, and the booth proves it works without a screen.
+
+**In one line:** a dead phone booth, brought back to life: 3 keys take a blind developer from idea to a tested app, with no screen, no mouse and no code editor.
 
 **Category:** Resurrection
 

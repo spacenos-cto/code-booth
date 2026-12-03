@@ -63,6 +63,6 @@ test('keyboard only: lift, speak the rule, lock it, Kiro builds, passes without 
   await expect(checks.filter({ hasText: 'button with no name' })).toHaveCount(1);
   await expect(checks.filter({ hasText: 'all named and reachable' })).toHaveCount(1);
   await page.keyboard.press('Escape'); // hang up = save + wipe
-  await expect(state).toHaveText(/Press any key/, { timeout: 15_000 });
+  await expect(state).toHaveText(/Lift the receiver/, { timeout: 15_000 });
   await expect(page.locator('#rules li.empty')).toHaveCount(1);
 });

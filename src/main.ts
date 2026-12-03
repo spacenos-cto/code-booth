@@ -81,14 +81,26 @@ if (!quick) {
     .catch(() => undefined);
 }
 
+/** Timeline events (spoken lines, sounds) for tools such as the video recorder. No effect on the booth. */
+const boothEvent = (type: string, detail: string) => window.dispatchEvent(new CustomEvent('booth:event', { detail: { type, detail, t: performance.now() } }));
+
 const speaker = createSpeaker(synth, (line) => {
+  boothEvent('say', line);
   captions.textContent = line;
   // Each new line "prints" on the receipt.
   captions.classList.remove('print');
   void captions.offsetWidth;
   captions.classList.add('print');
 });
-const sounds = createSounds(() => speaker.idle());
+const rawSounds = createSounds(() => speaker.idle());
+const sounds: typeof rawSounds = {
+  ...rawSounds,
+  play: async (name) => {
+    await speaker.idle();
+    boothEvent('sound', name);
+    return rawSounds.play(name);
+  },
+};
 const listener = createListener('en-IN', { sttBase: import.meta.env.DEV ? import.meta.env.BASE_URL : undefined });
 const meter = createMeter();
 const params = new URLSearchParams(location.search);
@@ -207,7 +219,7 @@ function resetBench() {
 }
 
 const STATE_TEXT: Record<BoothState, string> = {
-  'on-hook': 'Press any key to start.',
+  'on-hook': 'Lift the receiver to vibe-code by voice.',
   listening: 'Listening…',
   'confirm-rule': 'Press 1 to lock it · 8 to change · 9 to cancel',
   ready: 'On the line.',
