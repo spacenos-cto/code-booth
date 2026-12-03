@@ -36,6 +36,17 @@ const PHONE_CFG = {
   maxTasks: Number(process.env.BOOTH_MAX_TASKS ?? 3),
   voice: process.env.BOOTH_VOICE ?? 'Polly.Aditi',
   promptBase: process.env.BOOTH_PROMPT_BASE,
+  // Recorded booth lines (same files the web booth plays), keyed like src/voice/prompts.ts slug().
+  prompts: new Set(
+    (() => {
+      try {
+        return JSON.parse(readFileSync(join(here, '..', 'public', 'voice', 'manifest.json'), 'utf8')).lines ?? [];
+      } catch {
+        return [];
+      }
+    })(),
+  ),
+  slug: (line) => line.toLowerCase().replace(/'/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''),
 };
 if (PHONE && (!PHONE_CFG.authToken || !PHONE_CFG.publicUrl || PHONE_CFG.callers.length === 0)) {
   console.error('--phone needs TWILIO_AUTH_TOKEN, BOOTH_PUBLIC_URL and BOOTH_CALLERS (comma-separated E.164 numbers) in the environment.');
