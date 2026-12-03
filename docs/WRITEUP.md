@@ -6,6 +6,8 @@
 
 **In one line:** a dead phone booth, brought back to life: 3 keys take a blind developer from idea to a tested app, with no screen, no mouse and no code editor.
 
+**Why it's built to be faster:** with a screen reader plus a code editor, a blind developer moves through files, diffs and test output by ear. In Code Booth it is one sentence and 3 keys, and the booth reads back only what matters. (We'll publish timed results with blind developers, including any round where it's slower; until then this is a design goal, not a measured claim.)
+
 **Category:** Resurrection
 
 **Try it:** https://spacenos-cto.github.io/code-booth/ (demo line, no login) · **Code:** https://github.com/spacenos-cto/code-booth (MIT)
