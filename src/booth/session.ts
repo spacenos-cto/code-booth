@@ -75,6 +75,8 @@ export function createSession(io: BoothIO, driver: Driver, meter: Meter): Sessio
 
   async function speakRule() {
     set('listening');
+    await io.say('Say which key, and what the app should do.');
+    await io.say('For example: when I press 2, the app repeats the last answer.');
     await io.say('Speak your rule after the tick.');
     await io.sound('tick');
     const heard = await io.listen();
@@ -87,6 +89,7 @@ export function createSession(io: BoothIO, driver: Driver, meter: Meter): Sessio
     if (!parsed.ok) {
       set('ready');
       await io.say('I did not understand that rule. Press 8 to try again.');
+      await io.say('A rule needs a key and what happens.');
       return;
     }
     pending = parsed.rule;

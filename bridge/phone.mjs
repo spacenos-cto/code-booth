@@ -6,6 +6,10 @@
 // capped in minutes and in Kiro tasks; one caller at a time.
 import { createHmac, timingSafeEqual } from 'node:crypto';
 
+const SAMPLE_RULE = 'When I press 2 the app repeats the last answer';
+/** Words Twilio's speech recogniser should expect in a spoken rule. */
+const SPEECH_HINTS = 'when I press, press, key, one, two, three, four, five, six, seven, eight, nine, zero, the app, repeats, the last answer, says, shows, reads, help, when I say';
+
 const esc = (s) => String(s).replace(/[<>&"']/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;', "'": '&apos;' })[c]);
 
 /** Twilio request signature: base64(HMAC-SHA1(authToken, url + sorted key+value pairs)). */
@@ -115,9 +119,13 @@ export function createPhone({ handlers, parseRule, log, cfg }) {
       switch (d) {
         case '8':
           call.pending = null;
+          // A rule names a key and what the app does then. Say an example first, so nobody has to guess.
           return twiml(
-            `<Gather input="speech" language="en-IN" speechTimeout="auto" timeout="8" action="/twilio/rule" method="POST">${say('Speak your rule after the tone.')}<Play digits="w9"/></Gather><Redirect method="POST">/twilio/rule</Redirect>`,
+            `<Gather input="speech" language="en-IN" speechModel="phone_call" enhanced="true" speechTimeout="2" timeout="10" hints="${esc(SPEECH_HINTS)}" action="/twilio/rule" method="POST">${say('Say which key, and what the app should do.')}${say('For example: when I press 2, the app repeats the last answer.')}${say('Speak your rule after the tone.')}<Play digits="w9"/></Gather><Redirect method="POST">/twilio/rule</Redirect>`,
           );
+        case '7':
+          // No speech? The sample rule, so a demo never stalls.
+          return twiml(`<Redirect method="POST">/twilio/rule?sample=1</Redirect>`);
         case '1':
         case '#':
           if (!call.pending) return twiml(keys(['Nothing to approve.']));
@@ -150,7 +158,7 @@ export function createPhone({ handlers, parseRule, log, cfg }) {
         case '5':
           return twiml(keys([`${call.locked ?? 0} rule${call.locked === 1 ? '' : 's'} locked.`, `${call.tasks} Kiro task${call.tasks === 1 ? '' : 's'}.`, `${call.credits.toFixed(2)} Kiro credits used.`]));
         case '0':
-          return twiml(keys(['8 speak a rule.', '1 lock it.', '3 Kiro builds.', '9 stop.', '2 repeat.', '5 where am I.', 'Hang up to save.']));
+          return twiml(keys(['8 speak a rule.', '7 sample rule.', '1 lock it.', '3 Kiro builds.', '9 stop.', '2 repeat.', '5 where am I.', 'Hang up to save.']));
         default:
           return twiml(keys(['That key does nothing yet.']));
       }
@@ -158,10 +166,15 @@ export function createPhone({ handlers, parseRule, log, cfg }) {
 
     async rule(p) {
       if (!call || call.sid !== p.CallSid) return twiml(goodbye('Call ended.'));
-      const heard = String(p.SpeechResult ?? '').trim();
-      if (!heard) return twiml(keys(['I did not hear a rule.', 'Press 8 to try again.']));
+      const heard = p.sample ? SAMPLE_RULE : String(p.SpeechResult ?? '').trim();
+      log(`[phone] heard rule: "${heard.slice(0, 80)}"${p.Confidence ? ` (confidence ${Number(p.Confidence).toFixed(2)})` : ''}`);
+      if (!heard) return twiml(keys(['I did not hear a rule.', 'Press 8 to try again.', 'Or press 7 for the sample rule.']));
       const parsed = parseRule(heard);
-      if (!parsed.ok) return twiml(keys(['I did not understand that rule.', 'Press 8 to try again.']));
+      if (!parsed.ok) {
+        return twiml(
+          keys([`I heard: ${heard.split(/\s+/).slice(0, 8).join(' ')}.`, 'A rule needs a key and what happens.', 'For example: when I press 2, the app repeats the last answer.', 'Press 8 to try again, or 7 for that example.']),
+        );
+      }
       call.pending = parsed.rule;
       const r = parsed.rule;
       const when = r.trigger.kind === 'key' ? `When you press ${r.trigger.key}` : `When you say ${r.trigger.text}`;
