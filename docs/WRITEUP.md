@@ -2,7 +2,7 @@
 
 > Paste section by section into the Devpost form. Lines marked **[FILL]** need real facts before submitting. Never fill them with guesses.
 
-**Tagline:** India's dead STD/PCO phone booth, revived as a coding booth for blind developers. Speak the rule. The rule decides.
+**Tagline:** A dead phone booth, brought back to life as a coding booth for blind developers. Speak the rule. The rule decides.
 
 **Category:** Resurrection
 
@@ -16,7 +16,9 @@ In 2006 India had about 42 lakh (4.2 million) STD/PCO booths (TRAI, via Wikipedi
 
 AI coding agents now let anyone build software just by describing it. But a blind developer gets these same agents through a screen reader in an editor built for eyes: walls of text, diffs only shown on screen, and agents that say "done" when the app is not done.
 
-So we revived the booth: one shared place, a receiver, a 12-key keypad and a meter. You don't need a screen, and you don't need to own a laptop.
+Phone booths died the same way on Main Street. So we revived one: a 1980s street payphone with a receiver, a 12-key keypad and a meter. You don't need a screen, and you don't need to own a laptop.
+
+**The page** is a bank of two phone booths on an old downtown street at dusk: the payphone (green LCD, chrome keys, handset on a hook) in one, the student's app in the other. Until you lift the receiver the booths are dead: signs unlit, street grey. Lift it and they flicker back to life.
 
 ## What it does
 
@@ -60,7 +62,7 @@ Every key has one job: 1 yes · 2 repeat · 3 next task · 4 slower · 5 where a
 |---|---|---|---|
 | L1 | "When I press 2 the app repeats the last answer" | The student denied Kiro's edit, so the rule **failed**: "pressing 2 did nothing." Kiro's reply did not count | 1.32 |
 | L2 | same | The student allowed it. Kiro added a key-2 listener; the rule **passed** and the screen-free check **passed** | 0.58 |
-| L3 | same, from the booth page (`?live`) | Real Kiro through the page; rule **passed**, screen-free **passed**; hang-up saved the branch | 1.08 (shown on the STD meter) |
+| L3 | same, from the booth page (`?live`) | Real Kiro through the page; rule **passed**, screen-free **passed**; hang-up saved the branch | 1.08 (shown on the booth meter) |
 
 ## Challenges we ran into
 
@@ -90,7 +92,7 @@ Every key has one job: 1 yes · 2 repeat · 3 next task · 4 slower · 5 where a
 
 ## Built with
 
-TypeScript · Vite · React (Crew app) · MCP SDK · Web Speech API (on-device) · faster-whisper · ElevenLabs · Twilio Programmable Voice · Cloudflare Tunnel · Web Audio · Vitest · fast-check · Playwright · Node · WebSocket · Kiro (steering, specs, hooks, ACP via `kiro-cli acp`) · GitHub Pages
+TypeScript · Vite · Bungee/Hind/IBM Plex Mono · ElevenLabs images (street, 1 run) · React (Crew app) · MCP SDK · Web Speech API (on-device) · faster-whisper · ElevenLabs · Twilio Programmable Voice · Cloudflare Tunnel · Web Audio · Vitest · fast-check · Playwright · Node · WebSocket · Kiro (steering, specs, hooks, ACP via `kiro-cli acp`) · GitHub Pages
 
 ## Disclosure
 
