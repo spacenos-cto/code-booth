@@ -56,7 +56,7 @@ function applyVoiceMode() {
   const b = document.getElementById('sr-mode');
   if (b) {
     b.setAttribute('aria-pressed', String(srMode));
-    b.textContent = srMode ? 'Screen reader mode: on (booth is quiet)' : 'Using a screen reader? Make the booth quiet (S)';
+    b.textContent = srMode ? 'Screen reader mode: on' : 'Screen reader mode';
   }
 }
 function toggleVoiceMode() {
@@ -97,8 +97,8 @@ const driver = params.has('live') ? createLiveDriver(params.get('bridge') ?? und
 
 $('mode').textContent =
   driver.mode === 'demo'
-    ? 'Demo line: a scripted Kiro session, so you can try it with no login or credits.'
-    : 'Live line: real Kiro through the local bridge. Rules and code live in the workspace.';
+    ? 'Demo line: a scripted Kiro session. No login needed.'
+    : 'Live line: real Kiro, through the local bridge.';
 
 // ---- typed or spoken input --------------------------------------------------
 let typedWaiter: ((text: string) => void) | null = null;
@@ -115,10 +115,10 @@ function showMic(text: string, bad = false) {
 let micWarmed = false;
 async function warmUpMic() {
   if (quick) return;
-  showMic('getting ready… (first time: downloading the English speech model)');
+  showMic('getting ready…');
   const err = await listener.warmUp();
   if (err) showMic(LISTEN_HELP[err], true);
-  else showMic(`ready${listener.onDevice() ? ' (on this device, no internet needed)' : ''}. Press 8 and speak after the tick.`);
+  else showMic(`ready${listener.onDevice() ? ' · works offline' : ''}`);
 }
 
 async function listen(): Promise<string | null> {
@@ -136,7 +136,7 @@ async function listen(): Promise<string | null> {
   document.body.dataset.listening = 'starting';
   const spoken = listener.listen(9000, () => {
     document.body.dataset.listening = 'on';
-    showMic('listening now. Speak your rule.');
+    showMic('listening — speak now');
   });
   const res = await Promise.race([typed, spoken]);
   typedWaiter = null;
@@ -184,9 +184,9 @@ function renderRule(rule: StructuredRule, n: number) {
   const li = document.createElement('li');
   li.innerHTML = `<span></span><span class="lock"></span>`;
   li.children[0].textContent = describeRule(rule);
-  li.children[1].textContent = `Rule ${n} · tests/rules/${rule.id}.test.ts · locked, Kiro cannot edit`;
+  li.children[1].textContent = `Locked as test ${n}. Kiro can't edit it.`;
   const details = document.createElement('details');
-  details.innerHTML = '<summary>Show the locked test</summary><pre class="locked-code"></pre>';
+  details.innerHTML = '<summary>View test</summary><pre class="locked-code"></pre>';
   details.querySelector('pre')!.textContent = renderLockedTest(rule);
   li.appendChild(details);
   rulesList.appendChild(li);
@@ -200,18 +200,18 @@ function addCheck(cls: 'pass' | 'fail' | 'ghost', text: string) {
 }
 
 function resetBench() {
-  rulesList.innerHTML = '<li class="empty">None yet. Press 8 and say what done means.</li>';
+  rulesList.innerHTML = '<li class="empty">Press 8 and say what “done” means.</li>';
   target.innerHTML = '<p class="empty">Nothing built yet.</p>';
   checks.innerHTML = '';
   attempt = 0;
 }
 
 const STATE_TEXT: Record<BoothState, string> = {
-  'on-hook': 'On hook. Lift the receiver or press any key.',
-  listening: 'Listening for your rule…',
-  'confirm-rule': 'Press 1 to lock the rule, 8 to change, 9 to cancel.',
+  'on-hook': 'Press any key to start.',
+  listening: 'Listening…',
+  'confirm-rule': 'Press 1 to lock it · 8 to change · 9 to cancel',
   ready: 'On the line.',
-  working: 'Kiro is working… (9 stops)',
+  working: 'Kiro is working · 9 to stop',
   done: 'Done. Works without a screen.',
 };
 
@@ -245,12 +245,12 @@ const session = createSession(
       }
     },
     onRuleLocked: (rule) => renderRule(rule, session.rules().length),
-    onRuleResult: (o) => addCheck(o.passed ? 'pass' : 'fail', `Try ${attempt}, rule: ${o.reason}`),
+    onRuleResult: (o) => addCheck(o.passed ? 'pass' : 'fail', `Try ${attempt} · ${o.reason}`),
     onGhosts: (r) => {
-      if (r.passed) addCheck('pass', `Try ${attempt}, screen-free: ${r.controls ? `${r.controls} controls, all` : 'all controls'} named and reachable.`);
+      if (r.passed) addCheck('pass', `Try ${attempt} · screen-free: ${r.controls ? `${r.controls} controls, all` : 'all controls'} named and reachable.`);
       r.ghosts.forEach((g) => {
         g.element?.classList.add('ghost-mark');
-        addCheck('ghost', `Try ${attempt}, screen-free: ${g.what}.`);
+        addCheck('ghost', `Try ${attempt} · screen-free: ${g.what}.`);
       });
     },
     saveAndWipe: async (saved) => {
