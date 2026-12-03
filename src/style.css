@@ -201,3 +201,21 @@ body.offhook { background: radial-gradient(620px 520px at 26% 58%, rgba(242, 194
 .checks .ghost::before { color: #b9c7ff; }
 .ghost-mark { outline-color: #b9c7ff !important; box-shadow: 0 0 18px 2px rgba(185, 199, 255, 0.45); animation: haunt 2.4s ease-in-out infinite; }
 @keyframes haunt { 50% { box-shadow: 0 0 4px 0 rgba(185, 199, 255, 0.15); } }
+
+/* ---------- hero: the real booth, at night ---------- */
+.hero { position: relative; overflow: hidden; border-bottom: 1px solid var(--line); }
+.hero-img { position: absolute; inset: 0; z-index: -1; background: url('/booth-night.webp') 22% 30% / cover no-repeat; transition: filter 1.2s ease; }
+.hero-img::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(10, 9, 8, 0.15) 0%, rgba(10, 9, 8, 0.55) 40%, rgba(10, 9, 8, 0.85) 70%), linear-gradient(180deg, rgba(10, 9, 8, 0) 60%, var(--bg) 100%); }
+.hero .top { padding-top: 28px; }
+.hero .intro { justify-content: flex-end; padding: 40px 20px 56px; min-height: 320px; }
+.hero .intro-text { max-width: 520px; }
+/* Dead until you lift the receiver. */
+body:not(.offhook) .hero-img { filter: grayscale(0.75) brightness(0.65); }
+body.offhook .hero-img { filter: none; animation: revive 0.9s steps(1) 1; }
+:root.contrast .hero-img { display: none; }
+@media (max-width: 860px) {
+  .hero-img { background-position: 30% 40%; }
+  .hero-img::after { background: linear-gradient(180deg, rgba(10, 9, 8, 0.35) 0%, rgba(10, 9, 8, 0.8) 55%, var(--bg) 100%); }
+  .hero .intro { justify-content: flex-start; padding-top: 150px; }
+}
+@media (max-width: 480px) { .hero-img { background-image: url('/booth-night-960.webp'); } }
