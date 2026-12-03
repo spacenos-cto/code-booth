@@ -16,17 +16,39 @@
 
     <header class="top">
       <div class="brand">
-        <span class="plate" aria-hidden="true">STD · ISD · PCO</span>
-        <div>
-          <h1 id="sign-title">Code Booth</h1>
-          <p class="tagline">Speak the rule. The rule decides.</p>
-        </div>
+        <h1 id="sign-title">Code Booth</h1>
+        <p class="tagline">Speak the rule. The rule decides.</p>
       </div>
       <button id="sr-mode" class="link-button" type="button" aria-pressed="false">Screen reader mode</button>
     </header>
 
+    <section class="intro" aria-labelledby="intro-title">
+      <svg class="booth-art" viewBox="0 0 120 150" role="img" aria-labelledby="booth-art-title">
+        <title id="booth-art-title">A yellow Indian STD/PCO phone booth</title>
+        <ellipse cx="60" cy="144" rx="46" ry="4" fill="#000" opacity="0.35" />
+        <rect x="14" y="10" width="92" height="26" rx="3" fill="#f2c230" />
+        <rect x="16.5" y="12.5" width="87" height="21" rx="2" fill="none" stroke="#c8352b" stroke-width="1.5" />
+        <text x="60" y="27" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="10.5" font-weight="600" fill="#121110">STD·ISD·PCO</text>
+        <rect x="18" y="36" width="84" height="104" rx="2" fill="#26231f" />
+        <rect x="24" y="42" width="72" height="92" rx="1.5" fill="#3a4a55" opacity="0.55" />
+        <path d="M30 46 L46 46 L34 92 L28 92 Z" fill="#fff" opacity="0.08" />
+        <rect x="46" y="60" width="28" height="9" rx="1.5" fill="#1a0705" />
+        <text x="60" y="67" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="6" fill="#ff5a4a">00:42</text>
+        <rect x="42" y="76" width="36" height="24" rx="4" fill="#efe6cf" />
+        <rect x="44" y="72" width="32" height="6" rx="3" fill="#2a2622" />
+        <g fill="#2a2622"><circle cx="52" cy="85" r="1.6" /><circle cx="60" cy="85" r="1.6" /><circle cx="68" cy="85" r="1.6" /><circle cx="52" cy="92" r="1.6" /><circle cx="60" cy="92" r="1.6" /><circle cx="68" cy="92" r="1.6" /></g>
+        <rect x="36" y="100" width="48" height="3" fill="#4a453d" />
+      </svg>
+      <div class="intro-text">
+        <h2 id="intro-title">What is an STD/PCO booth?</h2>
+        <p>Before mobile phones, India made calls from yellow street phone booths: a phone, a keypad, and a meter showing the cost. <span class="muted">(STD = long-distance call, PCO = public call office.)</span></p>
+        <p><strong>Code Booth brings one back</strong> so blind developers can build apps by voice with Kiro: say what “done” means, and the booth checks Kiro's work against it.</p>
+      </div>
+    </section>
+
     <div class="layout">
       <main class="booth" aria-labelledby="sign-title">
+        <div class="fascia" aria-hidden="true"><span>STD · ISD · PCO</span><span class="fascia-sub">Code Booth</span></div>
         <section class="meter" aria-labelledby="meter-label">
           <h2 id="meter-label" class="label">Meter</h2>
           <output id="meter" class="meter-display" aria-describedby="meter-label">00:00 · 0.00 cr</output>

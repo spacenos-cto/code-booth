@@ -50,7 +50,7 @@ a { color: var(--text); text-underline-offset: 3px; }
 /* ---------- header ---------- */
 .top { display: flex; align-items: center; justify-content: space-between; gap: 16px; max-width: 1040px; margin: 0 auto; padding: 32px 20px 8px; }
 .brand { display: flex; align-items: center; gap: 16px; }
-.plate { background: var(--accent); color: var(--accent-ink); font: 600 13px var(--mono); letter-spacing: 0.08em; padding: 8px 10px; border-radius: 6px; white-space: nowrap; }
+
 .top h1 { margin: 0; font: 600 26px/1.1 var(--sans); letter-spacing: -0.01em; }
 .tagline { margin: 2px 0 0; color: var(--muted); font-size: 15px; }
 
@@ -143,3 +143,34 @@ body[data-state='done'] .meter-display { color: var(--pass); }
 .mic:empty { display: none; }
 .rules .lock { font-family: var(--sans); font-size: 14px; }
 .checks:empty::after { content: 'Shown after Kiro builds.'; color: var(--muted); }
+
+/* ---------- theme: a lit STD/PCO booth at night ---------- */
+body {
+  background:
+    radial-gradient(620px 520px at 26% 58%, rgba(242, 194, 48, 0.10), transparent 70%),
+    linear-gradient(180deg, #14171f 0%, var(--bg) 55%);
+}
+:root.contrast body { background: #000; }
+.brand { display: block; }
+
+.intro { display: flex; gap: 24px; align-items: center; max-width: 1040px; margin: 8px auto 0; padding: 20px; }
+.booth-art { width: 116px; height: auto; flex: none; filter: drop-shadow(0 0 22px rgba(242, 194, 48, 0.25)); }
+.intro-text { max-width: 640px; }
+.intro-text h2 { margin: 0 0 6px; font: 600 17px var(--sans); color: var(--accent); }
+.intro-text p { margin: 0 0 6px; color: var(--text); font-size: 16px; }
+.muted { color: var(--muted); }
+
+.booth { background: linear-gradient(180deg, #1f1d1a, #191816); border: 1px solid var(--line); border-radius: 16px; padding: 0 20px 20px; box-shadow: 0 30px 80px rgba(0, 0, 0, 0.45), 0 0 60px rgba(242, 194, 48, 0.06); overflow: hidden; }
+.fascia { display: flex; align-items: baseline; justify-content: space-between; margin: 0 -20px; padding: 12px 20px; background: var(--accent); color: var(--accent-ink); border-bottom: 3px solid #c8352b; }
+.fascia span:first-child { font: 600 18px var(--mono); letter-spacing: 0.1em; }
+.fascia-sub { font: 500 13px var(--sans); opacity: 0.75; }
+:root.contrast .fascia { background: #ffe500; }
+
+@media (max-width: 860px) { .intro { padding-bottom: 0; } }
+@media (max-width: 480px) {
+  .intro { flex-direction: column; align-items: flex-start; gap: 12px; }
+  .booth-art { width: 72px; }
+  .booth { padding: 0 14px 16px; }
+  .fascia { margin: 0 -14px; padding: 10px 14px; }
+  .fascia span:first-child { font-size: 15px; }
+}
