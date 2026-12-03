@@ -122,7 +122,7 @@ export function createListener(lang = 'en-IN', opts: { sttBase?: string } = {}):
         const chunks: Blob[] = [];
         rec.ondataavailable = (e) => e.data.size && chunks.push(e.data);
         let spoke = false;
-        let floor = 0;
+        let floor = Number.POSITIVE_INFINITY;
         let quietSince = performance.now();
         const started = performance.now();
         const finish = () => {
@@ -136,12 +136,11 @@ export function createListener(lang = 'en-IN', opts: { sttBase?: string } = {}):
           for (const v of buf) rms += v * v;
           rms = Math.sqrt(rms / buf.length);
           const now = performance.now();
-          // First 300 ms: learn the room's background level; speech must be clearly above it.
-          if (now - started < 300) {
-            floor = Math.max(floor, rms);
-            return;
-          }
-          if (rms > Math.max(0.006, floor * 2.5)) {
+          // First 300 ms: learn the room's quietest level (a student who starts talking at once must not
+          // be mistaken for background noise). Speech = clearly above that floor, or simply loud.
+          if (now - started < 300) floor = Math.min(floor, rms);
+          const threshold = Math.min(0.03, Math.max(0.006, floor * 2.5));
+          if (rms > threshold) {
             spoke = true;
             quietSince = now;
           }
