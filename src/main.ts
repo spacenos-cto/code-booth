@@ -5,7 +5,7 @@ import { createRuleParser } from './rules/ruleParser';
 import { renderLockedTest } from './rules/lockedTestWriter';
 import type { StructuredRule } from './rules/types';
 import { screenFreeCheck } from './screenfree/screenFreeCheck';
-import { createListener } from './voice/listen';
+import { createListener, LISTEN_HELP, type ListenResult } from './voice/listen';
 import { browserSynth, createSpeaker } from './voice/speaker';
 import { withRecordedPrompts } from './voice/prompts';
 import { createSounds } from './voice/sounds';
@@ -65,6 +65,22 @@ $('mode').textContent =
 let typedWaiter: ((text: string) => void) | null = null;
 let typedQueue: string | null = null;
 
+const micStatus = $('mic');
+function showMic(text: string, bad = false) {
+  micStatus.textContent = `Microphone: ${text}`;
+  micStatus.classList.toggle('bad', bad);
+}
+if (!listener.available()) showMic('this browser cannot hear speech. Use Chrome, or type your rule.', true);
+
+/** On lift, ask for the microphone so the browser's permission prompt appears right away. */
+let micWarmed = false;
+async function warmUpMic() {
+  if (quick || !listener.available()) return;
+  const err = await listener.warmUp();
+  if (err) showMic(LISTEN_HELP[err], true);
+  else showMic('ready. Press 8 and speak after the tick.');
+}
+
 async function listen(): Promise<string | null> {
   if (typedQueue) {
     const t = typedQueue;
@@ -72,17 +88,33 @@ async function listen(): Promise<string | null> {
     captions.textContent = `You typed: ${t}`;
     return t;
   }
-  const typed = new Promise<string>((r) => (typedWaiter = r));
-  const spoken = !quick && listener.available() ? listener.listen() : new Promise<null>((r) => setTimeout(() => r(null), quick ? 300 : 6000));
-  const heard = await Promise.race([typed, spoken]);
+  if (quick) {
+    await new Promise((r) => setTimeout(r, 300));
+    return driver.mode === 'demo' ? (driver.sampleRule ?? null) : null;
+  }
+  const typed = new Promise<ListenResult>((r) => (typedWaiter = (text) => r({ text })));
+  document.body.dataset.listening = 'starting';
+  const spoken = listener.listen(9000, () => {
+    document.body.dataset.listening = 'on';
+    showMic('listening now. Speak your rule.');
+  });
+  const res = await Promise.race([typed, spoken]);
   typedWaiter = null;
   listener.cancel();
-  if (heard) {
-    captions.textContent = `You said: ${heard}`;
-    return heard;
+  delete document.body.dataset.listening;
+  if (res.text) {
+    showMic('ready.');
+    captions.textContent = `You said: ${res.text}`;
+    return res.text;
   }
-  if (driver.mode === 'demo' && driver.sampleRule) {
-    captions.textContent = `Demo: nothing heard, using the sample rule: ${driver.sampleRule}`;
+  // Say exactly why nothing was heard; never fail silently.
+  const reason = res.error ?? 'no-speech';
+  showMic(LISTEN_HELP[reason], reason !== 'no-speech');
+  if (reason !== 'aborted') await speaker.say(LISTEN_HELP[reason]);
+  const micUnusable = reason === 'blocked' || reason === 'unsupported' || reason === 'no-mic' || reason === 'network';
+  if (micUnusable && driver.mode === 'demo' && driver.sampleRule) {
+    await speaker.say('Demo line: using the sample rule.');
+    captions.textContent = `Sample rule: ${driver.sampleRule}`;
     return driver.sampleRule;
   }
   return null;
@@ -167,6 +199,10 @@ const session = createSession(
       receiver.setAttribute('aria-pressed', String(!off));
       document.body.classList.toggle('offhook', !off);
       document.body.dataset.state = s;
+      if (!off && !micWarmed) {
+        micWarmed = true;
+        void warmUpMic();
+      }
     },
     onRuleLocked: (rule) => renderRule(rule, session.rules().length),
     onRuleResult: (o) => addCheck(o.passed ? 'pass' : 'fail', `Try ${attempt}, rule: ${o.reason}`),

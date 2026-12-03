@@ -151,6 +151,14 @@ body.offhook .cord { transform: translateY(-14px) scaleY(1.15); }
 .typed label { grid-column: 1 / -1; font: 600 14px var(--f-body); color: var(--muted); }
 .typed input { font: 15px var(--f-mono); padding: 9px; border-radius: 8px; border: 2px solid #555; background: #111; color: var(--text); min-width: 0; }
 .typed button { font: 700 15px var(--f-body); background: var(--pco); color: var(--ink); border: 0; border-radius: 8px; padding: 8px 16px; cursor: pointer; }
+.mic { margin: 10px 0 0; font: 600 14px var(--f-body); color: var(--muted); }
+.mic::before { content: ''; display: inline-block; width: 10px; height: 10px; margin-right: 8px; border-radius: 50%; background: #666; vertical-align: middle; }
+.mic.bad { color: #ffb4b0; }
+.mic.bad::before { background: var(--fail); }
+body[data-listening='on'] .mic { color: var(--text); }
+body[data-listening='on'] .mic::before { background: var(--led); box-shadow: 0 0 0 0 rgba(255, 59, 47, 0.7); animation: micpulse 1s infinite; }
+body[data-listening='on'] .slip { box-shadow: 0 0 0 3px var(--led), 0 10px 20px rgba(0, 0, 0, 0.45); }
+@keyframes micpulse { 70% { box-shadow: 0 0 0 10px rgba(255, 59, 47, 0); } 100% { box-shadow: 0 0 0 0 rgba(255, 59, 47, 0); } }
 .mode { margin: 10px 0 0; font: 500 14px var(--f-body); color: var(--muted); }
 
 /* Workbench: Kiro's side */

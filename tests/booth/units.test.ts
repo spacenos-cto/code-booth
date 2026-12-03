@@ -147,3 +147,14 @@ describe('screen-free check', () => {
     );
   });
 });
+
+describe('listening errors are named, never silent', async () => {
+  const { mapError, LISTEN_HELP } = await import('../../src/voice/listen');
+  it('maps browser errors to a spoken reason under 20 words', () => {
+    expect(mapError('not-allowed')).toBe('blocked');
+    expect(mapError('NotAllowedError')).toBe('blocked');
+    expect(mapError('audio-capture')).toBe('no-mic');
+    expect(mapError('network')).toBe('network');
+    for (const line of Object.values(LISTEN_HELP)) expect(line.split(/\s+/).length).toBeLessThanOrEqual(20);
+  });
+});
