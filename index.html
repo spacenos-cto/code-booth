@@ -16,20 +16,17 @@
     <div class="fog" aria-hidden="true"><span></span><span></span></div>
     <a class="skip" href="#keypad">Skip to keypad</a>
 
+    <div class="stage">
     <div class="kiosk">
       <div class="roof" aria-hidden="true"><span class="lamp"></span></div>
     <div class="shell">
       <header class="fascia">
         <span class="sign" aria-hidden="true">TELEPHONE</span>
-        <div class="title">
-          <h1 id="sign-title">Code Booth</h1>
-          <p class="tagline">Speak the rule. The rule decides.</p>
-        </div>
         <button id="sr-mode" class="pill" type="button" aria-pressed="false">Screen reader mode</button>
       </header>
 
       <div class="inside">
-        <main class="phone" aria-labelledby="sign-title">
+        <main class="phone" aria-label="Booth phone">
           <div class="phone-top">
             <section class="meter" aria-labelledby="meter-label">
               <h2 id="meter-label" class="label">Meter</h2>
@@ -69,9 +66,7 @@
 
         <aside class="bench" aria-labelledby="bench-title">
           <h2 id="bench-title" class="sr-only">Your app</h2>
-          <p class="story">
-            <strong>A dead phone booth, brought back to life.</strong> Phone booths vanished when mobiles arrived, from Main Street to India's yellow STD/PCO booths. This one is back, so blind developers can build apps by voice with Kiro.
-          </p>
+
           <section class="block" aria-labelledby="rules-title">
             <h3 id="rules-title" class="label">Rule</h3>
             <ol id="rules" class="rules"><li class="empty">Press 8 and say what “done” means.</li></ol>
@@ -87,12 +82,21 @@
         </aside>
       </div>
 
-      <footer class="foot">
-        <span>Built with <a href="https://kiro.dev">Kiro</a> for Kiroween 2026</span>
-        <span><a href="https://github.com/spacenos-cto/code-booth">Source</a> · Esc hangs up</span>
-      </footer>
+
     </div>
       <div class="plinth" aria-hidden="true"></div>
+    </div>
+      <section class="street" aria-labelledby="sign-title">
+        <h1 id="sign-title">Code Booth</h1>
+        <p class="tagline">Speak the rule. The rule decides.</p>
+        <p class="story"><strong>A dead phone booth, brought back to life.</strong> Phone booths vanished when mobiles arrived, from Main Street to India's yellow STD/PCO booths. This one is back, so blind developers can build apps by voice with Kiro.</p>
+        <ol class="how">
+          <li><b>Lift</b> the receiver, or press any key.</li>
+          <li><b>8</b>: say what “done” means. <b>1</b>: lock it as a test.</li>
+          <li><b>3</b>: Kiro builds. It only counts if your rule passes, with no screen needed.</li>
+        </ol>
+        <p class="foot"><a href="https://github.com/spacenos-cto/code-booth">Source</a> · Built with <a href="https://kiro.dev">Kiro</a> for Kiroween 2026 · Esc hangs up</p>
+      </section>
     </div>
     <script type="module" src="/src/main.ts"></script>
   </body>
