@@ -25,8 +25,10 @@ interface RecognitionLike {
   onresult: ((e: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null;
   onerror: ((e: { error: string }) => void) | null;
   onaudiostart: (() => void) | null;
+  onspeechend?: (() => void) | null;
   onend: (() => void) | null;
   start(): void;
+  stop(): void;
   abort(): void;
 }
 
@@ -57,7 +59,8 @@ export const LISTEN_HELP: Readonly<Record<ListenError, string>> = {
   other: 'Listening failed. Press 8 to try again, or type your rule.',
 };
 
-export function createListener(lang = 'en-IN'): Listener {
+/** sttBase: where the local speech service lives (the dev server root), if any. */
+export function createListener(lang = 'en-IN', opts: { sttBase?: string } = {}): Listener {
   const w = (typeof window !== 'undefined' ? window : {}) as {
     SpeechRecognition?: RecognitionCtor;
     webkitSpeechRecognition?: RecognitionCtor;
@@ -88,13 +91,90 @@ export function createListener(lang = 'en-IN'): Listener {
     }
   }
 
+  /** Local Whisper service (tools/stt on the dev server): most reliable, works with no internet. */
+  let sttUrl: string | null = null;
+
+  async function findStt(): Promise<void> {
+    if (!opts.sttBase || typeof fetch === 'undefined') return;
+    try {
+      const r = await fetch(`${opts.sttBase}stt/health`);
+      if (r.ok && (await r.text()) === 'ok') sttUrl = `${opts.sttBase}stt`;
+    } catch {
+      /* no local service: use the browser's recogniser */
+    }
+  }
+
+  /** Record until the speaker goes quiet, then transcribe on this machine. */
+  function recordAndTranscribe(timeoutMs: number, onStart?: () => void): Promise<ListenResult> {
+    return new Promise((resolve) => {
+      void (async () => {
+        let stream: MediaStream;
+        try {
+          stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
+        } catch (e) {
+          return resolve({ text: null, error: mapError((e as DOMException).name ?? 'other') });
+        }
+        const ctx = new AudioContext();
+        const analyser = ctx.createAnalyser();
+        ctx.createMediaStreamSource(stream).connect(analyser);
+        const buf = new Float32Array(analyser.fftSize);
+        const rec = new MediaRecorder(stream);
+        const chunks: Blob[] = [];
+        rec.ondataavailable = (e) => e.data.size && chunks.push(e.data);
+        let spoke = false;
+        let floor = 0;
+        let quietSince = performance.now();
+        const started = performance.now();
+        const finish = () => {
+          clearInterval(tick);
+          if (rec.state !== 'inactive') rec.stop();
+        };
+        recorderStop = finish;
+        const tick = setInterval(() => {
+          analyser.getFloatTimeDomainData(buf);
+          let rms = 0;
+          for (const v of buf) rms += v * v;
+          rms = Math.sqrt(rms / buf.length);
+          const now = performance.now();
+          // First 300 ms: learn the room's background level; speech must be clearly above it.
+          if (now - started < 300) {
+            floor = Math.max(floor, rms);
+            return;
+          }
+          if (rms > Math.max(0.006, floor * 2.5)) {
+            spoke = true;
+            quietSince = now;
+          }
+          if ((spoke && now - quietSince > 1300) || now - started > timeoutMs || (!spoke && now - started > 7000)) finish();
+        }, 100);
+        rec.onstop = async () => {
+          recorderStop = null;
+          stream.getTracks().forEach((t) => t.stop());
+          void ctx.close();
+          if (!spoke) return resolve({ text: null, error: 'no-speech' });
+          try {
+            const r = await fetch(sttUrl!, { method: 'POST', body: new Blob(chunks, { type: rec.mimeType }) });
+            const j = (await r.json()) as { text?: string; error?: string };
+            resolve(j.text ? { text: j.text } : { text: null, error: j.error ? 'other' : 'no-speech' });
+          } catch {
+            resolve({ text: null, error: 'other' });
+          }
+        };
+        rec.start();
+        onStart?.();
+      })();
+    });
+  }
+  let recorderStop: (() => void) | null = null;
+
   return {
-    available: () => Boolean(Ctor),
-    onDevice: () => local,
+    available: () => Boolean(Ctor) || sttUrl !== null,
+    onDevice: () => local || sttUrl !== null,
 
     async warmUp() {
-      if (!Ctor) return 'unsupported';
-      await prepareOnDevice();
+      await findStt();
+      if (!Ctor && !sttUrl) return 'unsupported';
+      if (!sttUrl) await prepareOnDevice();
       const md = typeof navigator !== 'undefined' ? navigator.mediaDevices : undefined;
       if (!md?.getUserMedia) return null;
       try {
@@ -107,23 +187,30 @@ export function createListener(lang = 'en-IN'): Listener {
     },
 
     listen(timeoutMs = 9000, onStart) {
+      if (sttUrl) return recordAndTranscribe(timeoutMs, onStart);
       if (!Ctor) return Promise.resolve({ text: null, error: 'unsupported' as const });
       return new Promise((resolve) => {
         const rec = new Ctor();
         current = rec;
         rec.lang = local ? localLang : lang;
         if (local) rec.processLocally = true;
-        rec.interimResults = false;
+        // Keep partial words too: on-device recognition can take a moment to finalise.
+        rec.interimResults = true;
         rec.maxAlternatives = 1;
         let heard: string | null = null;
         let error: ListenError | undefined;
-        const timer = setTimeout(() => rec.abort(), timeoutMs);
+        // stop() (not abort()) so words still being recognised are kept, not thrown away.
+        const timer = setTimeout(() => rec.stop(), timeoutMs);
         rec.onaudiostart = () => onStart?.();
+        rec.onspeechend = () => setTimeout(() => rec.stop(), 1500);
         rec.onresult = (e) => {
-          heard = e.results[0]?.[0]?.transcript?.trim() || null;
+          const parts: string[] = [];
+          for (let i = 0; i < e.results.length; i++) parts.push(e.results[i]?.[0]?.transcript ?? '');
+          heard = parts.join(' ').replace(/\s+/g, ' ').trim() || heard;
         };
         rec.onerror = (e) => {
-          error = mapError(e.error);
+          // "aborted" after we already have words is just the end of listening, not a failure.
+          if (!(heard && e.error === 'aborted')) error = mapError(e.error);
         };
         rec.onend = () => {
           clearTimeout(timer);
@@ -140,6 +227,7 @@ export function createListener(lang = 'en-IN'): Listener {
     },
 
     cancel() {
+      recorderStop?.();
       current?.abort();
     },
   };

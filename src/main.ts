@@ -89,7 +89,7 @@ const speaker = createSpeaker(synth, (line) => {
   captions.classList.add('print');
 });
 const sounds = createSounds(() => speaker.idle());
-const listener = createListener();
+const listener = createListener('en-IN', { sttBase: import.meta.env.DEV ? import.meta.env.BASE_URL : undefined });
 const meter = createMeter();
 const params = new URLSearchParams(location.search);
 /** ?live connects to the local bridge (bridge/server.mjs) and real Kiro; default is the demo line. */
@@ -109,12 +109,12 @@ function showMic(text: string, bad = false) {
   micStatus.textContent = `Microphone: ${text}`;
   micStatus.classList.toggle('bad', bad);
 }
-if (!listener.available()) showMic('this browser cannot hear speech. Use Chrome, or type your rule.', true);
+
 
 /** On lift, ask for the microphone so the browser's permission prompt appears right away. */
 let micWarmed = false;
 async function warmUpMic() {
-  if (quick || !listener.available()) return;
+  if (quick) return;
   showMic('getting ready… (first time: downloading the English speech model)');
   const err = await listener.warmUp();
   if (err) showMic(LISTEN_HELP[err], true);

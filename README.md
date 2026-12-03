@@ -16,6 +16,7 @@ git clone https://github.com/spacenos-cto/code-booth
 cd code-booth
 npm install
 npm run dev
+# optional, for speech with no internet: powershell -File tools/stt/setup.ps1 (local Whisper)
 ```
 
 Open the page, press any key (or "Lift receiver"), then:

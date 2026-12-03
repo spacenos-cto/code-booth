@@ -8,3 +8,4 @@ playwright-report/
 .booth-bridge.log
 .booth-report.json
 .twilio-restore.json
+tools/stt/.venv/
