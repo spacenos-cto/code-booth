@@ -174,3 +174,30 @@ body {
   .fascia { margin: 0 -14px; padding: 10px 14px; }
   .fascia span:first-child { font-size: 15px; }
 }
+
+/* ---------- Kiroween: a dead booth that comes back to life ---------- */
+/* Fog drifting along the street (decorative, off for reduced motion and high contrast). */
+.fog { position: fixed; inset: auto 0 0 0; height: 55vh; pointer-events: none; z-index: -1; overflow: hidden; }
+.fog span { position: absolute; bottom: -10%; left: -50%; width: 200%; height: 100%; background: radial-gradient(40% 35% at 30% 70%, rgba(200, 210, 225, 0.07), transparent 70%), radial-gradient(35% 30% at 70% 80%, rgba(200, 210, 225, 0.06), transparent 70%); filter: blur(8px); animation: drift 60s linear infinite; }
+.fog span:last-child { animation-duration: 90s; animation-direction: reverse; opacity: 0.7; }
+@keyframes drift { from { transform: translateX(0); } to { transform: translateX(25%); } }
+:root.contrast .fog { display: none; }
+
+/* At rest the booth is dead: dim, grey sign that flickers now and then. */
+body:not(.offhook) .fascia { background: #6d6650; color: #2a2721; border-bottom-color: #5a2a25; animation: dying 7s infinite; }
+body:not(.offhook) .booth { box-shadow: 0 30px 80px rgba(0, 0, 0, 0.5); }
+body:not(.offhook) .booth-art .ba-sign { filter: grayscale(0.85) brightness(0.6); animation: dying 7s infinite; }
+body:not(.offhook) .booth-art .ba-led, body:not(.offhook) .booth-art .ba-glow { opacity: 0; }
+@keyframes dying { 0%, 86%, 100% { opacity: 1; } 87% { opacity: 0.35; } 88% { opacity: 1; } 90% { opacity: 0.5; } 91% { opacity: 1; } }
+
+/* Lift the receiver: the sign flickers on and the booth lights up — resurrection. */
+body.offhook .fascia { animation: revive 0.9s steps(1) 1; box-shadow: 0 0 40px rgba(242, 194, 48, 0.35); }
+body.offhook .booth-art .ba-sign { animation: revive 0.9s steps(1) 1; }
+body.offhook .booth-art { filter: drop-shadow(0 0 28px rgba(242, 194, 48, 0.45)); }
+body.offhook { background: radial-gradient(620px 520px at 26% 58%, rgba(242, 194, 48, 0.16), transparent 70%), linear-gradient(180deg, #14171f 0%, var(--bg) 55%); }
+@keyframes revive { 0% { opacity: 0.2; } 15% { opacity: 1; } 25% { opacity: 0.3; } 40% { opacity: 1; } 50% { opacity: 0.5; } 60%, 100% { opacity: 1; } }
+
+/* Ghosts: controls a blind user can't find. Pale, like something that isn't quite there. */
+.checks .ghost::before { color: #b9c7ff; }
+.ghost-mark { outline-color: #b9c7ff !important; box-shadow: 0 0 18px 2px rgba(185, 199, 255, 0.45); animation: haunt 2.4s ease-in-out infinite; }
+@keyframes haunt { 50% { box-shadow: 0 0 4px 0 rgba(185, 199, 255, 0.15); } }
