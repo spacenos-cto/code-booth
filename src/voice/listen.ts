@@ -8,6 +8,8 @@ export interface ListenResult {
 
 export interface Listener {
   available(): boolean;
+  /** True when speech is recognised on this device (no network needed). */
+  onDevice(): boolean;
   /** Ask for the microphone up front (shows the browser's permission prompt). */
   warmUp(): Promise<ListenError | null>;
   listen(timeoutMs?: number, onStart?: () => void): Promise<ListenResult>;
@@ -16,6 +18,8 @@ export interface Listener {
 
 interface RecognitionLike {
   lang: string;
+  /** Chrome 139+: recognise on this device, no network. */
+  processLocally?: boolean;
   interimResults: boolean;
   maxAlternatives: number;
   onresult: ((e: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null;
@@ -26,7 +30,11 @@ interface RecognitionLike {
   abort(): void;
 }
 
-type RecognitionCtor = new () => RecognitionLike;
+type Availability = 'available' | 'downloadable' | 'downloading' | 'unavailable';
+type RecognitionCtor = (new () => RecognitionLike) & {
+  available?: (o: { langs: string[]; processLocally: boolean }) => Promise<Availability>;
+  install?: (o: { langs: string[]; processLocally: boolean }) => Promise<boolean>;
+};
 
 /** Map Web Speech / getUserMedia errors to the booth's few spoken reasons. */
 export function mapError(code: string): ListenError {
@@ -56,12 +64,37 @@ export function createListener(lang = 'en-IN'): Listener {
   };
   const Ctor = w.SpeechRecognition ?? w.webkitSpeechRecognition;
   let current: RecognitionLike | null = null;
+  /** On-device recognition, when this Chrome has (or can download) the model. Needs no internet. */
+  let local = false;
+  let localLang = lang;
+
+  async function prepareOnDevice(): Promise<void> {
+    if (!Ctor?.available || !('processLocally' in Ctor.prototype)) return;
+    for (const l of [lang, 'en-US']) {
+      try {
+        let a = await Ctor.available({ langs: [l], processLocally: true });
+        if ((a === 'downloadable' || a === 'downloading') && Ctor.install) {
+          const ok = await Ctor.install({ langs: [l], processLocally: true });
+          a = ok ? 'available' : a;
+        }
+        if (a === 'available') {
+          local = true;
+          localLang = l;
+          return;
+        }
+      } catch {
+        /* try the next language */
+      }
+    }
+  }
 
   return {
     available: () => Boolean(Ctor),
+    onDevice: () => local,
 
     async warmUp() {
       if (!Ctor) return 'unsupported';
+      await prepareOnDevice();
       const md = typeof navigator !== 'undefined' ? navigator.mediaDevices : undefined;
       if (!md?.getUserMedia) return null;
       try {
@@ -78,7 +111,8 @@ export function createListener(lang = 'en-IN'): Listener {
       return new Promise((resolve) => {
         const rec = new Ctor();
         current = rec;
-        rec.lang = lang;
+        rec.lang = local ? localLang : lang;
+        if (local) rec.processLocally = true;
         rec.interimResults = false;
         rec.maxAlternatives = 1;
         let heard: string | null = null;

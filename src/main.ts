@@ -115,9 +115,10 @@ if (!listener.available()) showMic('this browser cannot hear speech. Use Chrome,
 let micWarmed = false;
 async function warmUpMic() {
   if (quick || !listener.available()) return;
+  showMic('getting ready… (first time: downloading the English speech model)');
   const err = await listener.warmUp();
   if (err) showMic(LISTEN_HELP[err], true);
-  else showMic('ready. Press 8 and speak after the tick.');
+  else showMic(`ready${listener.onDevice() ? ' (on this device, no internet needed)' : ''}. Press 8 and speak after the tick.`);
 }
 
 async function listen(): Promise<string | null> {
