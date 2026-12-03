@@ -86,8 +86,11 @@ export function createPhone({ handlers, parseRule, log, cfg }) {
 
   const routes = {
     async voice(p) {
-      if (!cfg.callers.includes(p.From)) {
-        log(`[phone] rejected caller ${String(p.From).slice(0, 4)}…`);
+      // Inbound: the caller is From. A booth-keeper call-back (placed from this machine only,
+      // never from a public button) is outbound: the student is To.
+      const student = String(p.Direction ?? '').startsWith('outbound') ? p.To : p.From;
+      if (!cfg.callers.includes(student)) {
+        log(`[phone] rejected caller ${String(student).slice(0, 4)}…`);
         return twiml('<Reject reason="rejected"/>');
       }
       if (call && call.sid !== p.CallSid) return twiml(goodbye('The booth is busy. Please call again soon.'));
