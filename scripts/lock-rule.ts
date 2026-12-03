@@ -5,6 +5,7 @@
  */
 import { promises as fsp, existsSync } from 'node:fs';
 import { createRuleParser } from '../src/rules/ruleParser';
+import { normalizeSpokenRule } from '../src/rules/normalizeSpeech';
 import { createLockedTestWriter } from '../src/rules/lockedTestWriter';
 
 const args = process.argv.slice(2);
@@ -16,8 +17,13 @@ const taskId = taskFlag >= 0 ? args.splice(taskFlag, 2)[1] : 'answer-box';
 const text = args.join(' ').trim();
 // Rule ids are sequential per task: skip ids already locked so nothing is ever overwritten.
 const parser = createRuleParser();
-let parsed = parser.parse(text, taskId);
-while (parsed.ok && existsSync(`tests/rules/${parsed.rule.id}.test.ts`)) parsed = parser.parse(text, taskId);
+// Speech engines write "press to" for "press two": parse the cleaned words when the raw ones are vague.
+const first = parser.parse(text, taskId);
+const vague = !first.ok || (first.rule.expected.kind === 'spoken' && first.rule.expected.text === 'completes the action');
+const ruleText = vague ? normalizeSpokenRule(text) : text;
+let parsed = vague ? parser.parse(ruleText, taskId) : first;
+if (!parsed.ok && first.ok) parsed = first;
+while (parsed.ok && existsSync(`tests/rules/${parsed.rule.id}.test.ts`)) parsed = parser.parse(ruleText, taskId);
 if (dry) {
   // Read-back only (phone line): parse, never write.
   console.log(JSON.stringify(parsed));

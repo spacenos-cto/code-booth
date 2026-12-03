@@ -56,6 +56,9 @@ body {
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .skip { position: absolute; left: -999px; top: 8px; background: var(--pco); color: var(--ink); padding: 8px 12px; z-index: 10; font-weight: 700; }
 .skip:focus { left: 8px; }
+.sr-mode { position: absolute; top: 8px; right: 16px; z-index: 5; background: #111; color: var(--text); border: 1px solid #555; border-radius: 20px; padding: 6px 14px; font: 600 14px var(--f-body); cursor: pointer; }
+.sr-mode[aria-pressed='true'] { background: var(--pco); color: var(--ink); border-color: var(--pco); }
+@media (max-width: 480px) { .sr-mode { position: static; display: block; margin: 8px 10px 0; } }
 :focus-visible { outline: 4px solid var(--focus); outline-offset: 3px; border-radius: 6px; }
 a { color: var(--pco); }
 

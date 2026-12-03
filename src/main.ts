@@ -1,12 +1,12 @@
 import './style.css';
 import { KEY_ORDER, KEYMAP, KEY_WORDS, keyFromEvent, spokenKey, type BoothKey } from './keypad/keymap';
 import { createMeter } from './meter/meter';
-import { createRuleParser } from './rules/ruleParser';
+import { parseSpokenRule } from './rules/normalizeSpeech';
 import { renderLockedTest } from './rules/lockedTestWriter';
 import type { StructuredRule } from './rules/types';
 import { screenFreeCheck } from './screenfree/screenFreeCheck';
 import { createListener, LISTEN_HELP, type ListenResult } from './voice/listen';
-import { browserSynth, createSpeaker } from './voice/speaker';
+import { browserSynth, createSpeaker, type SynthLike } from './voice/speaker';
 import { withRecordedPrompts } from './voice/prompts';
 import { createSounds } from './voice/sounds';
 import { checkRule, describeRule, mountApp } from './booth/builtApp';
@@ -30,9 +30,49 @@ const typedInput = $<HTMLInputElement>('typed-input');
 /** ?quick: instant silent speech and no microphone, for automated keyboard-only tests. */
 const quick = new URLSearchParams(location.search).has('quick');
 const recorded = new Set<string>();
-const synth = quick
+const boothVoice = quick
   ? { speak: () => new Promise<void>((r) => setTimeout(r, 20)), cancel: () => undefined }
   : withRecordedPrompts(browserSynth(), recorded, (s) => `${import.meta.env.BASE_URL}voice/${s}.mp3`);
+
+/**
+ * One voice at a time. Booth voice (default): the booth speaks and the captions are NOT
+ * announced, so TalkBack/VoiceOver don't read every line a second time. Screen-reader mode:
+ * the booth stays silent, the captions become a live region your screen reader reads, and
+ * the booth waits about as long as reading takes before it listens or plays a sound.
+ */
+let srMode = false;
+try {
+  srMode = localStorage.getItem('cb-screen-reader') === '1' || new URLSearchParams(location.search).has('sr');
+} catch {
+  /* storage blocked: default to the booth voice */
+}
+const readingTime = (text: string, rate: number) => Math.max(700, (text.trim().split(/\s+/).length * 420 + 300) / rate);
+const synth: SynthLike = {
+  speak: (text, rate) => (srMode && !quick ? new Promise<void>((r) => setTimeout(r, readingTime(text, rate))) : boothVoice.speak(text, rate)),
+  cancel: () => boothVoice.cancel(),
+};
+function applyVoiceMode() {
+  captions.setAttribute('aria-live', srMode ? 'polite' : 'off');
+  const b = document.getElementById('sr-mode');
+  if (b) {
+    b.setAttribute('aria-pressed', String(srMode));
+    b.textContent = srMode ? 'Screen reader mode: on (booth is quiet)' : 'Using a screen reader? Make the booth quiet (S)';
+  }
+}
+function toggleVoiceMode() {
+  srMode = !srMode;
+  boothVoice.cancel();
+  try {
+    localStorage.setItem('cb-screen-reader', srMode ? '1' : '0');
+  } catch {
+    /* not saved; still works for this visit */
+  }
+  applyVoiceMode();
+  // Announce the change once, in the voice that is now in charge.
+  const line = srMode ? 'Screen reader mode on. The booth is quiet; your screen reader reads each line.' : 'Booth voice on.';
+  captions.textContent = line;
+  if (!srMode) void boothVoice.speak(line, 1);
+}
 // Recorded booth lines (ElevenLabs, made once). Missing manifest = browser voice only.
 if (!quick) {
   fetch(`${import.meta.env.BASE_URL}voice/manifest.json`)
@@ -51,7 +91,6 @@ const speaker = createSpeaker(synth, (line) => {
 const sounds = createSounds(() => speaker.idle());
 const listener = createListener();
 const meter = createMeter();
-const parser = createRuleParser();
 const params = new URLSearchParams(location.search);
 /** ?live connects to the local bridge (bridge/server.mjs) and real Kiro; default is the demo line. */
 const driver = params.has('live') ? createLiveDriver(params.get('bridge') ?? undefined) : createDemoDriver();
@@ -184,7 +223,7 @@ const session = createSession(
     stopSpeech: () => speaker.stop(),
     sound: (n) => sounds.play(n),
     listen,
-    parse: (text) => parser.parse(text, 'answer-box'),
+    parse: (text) => parseSpokenRule(text, 'answer-box'),
     describe: (rule) => `You said: ${describeRule(rule)}`,
     mount: (app) => mountApp(target, app),
     onAttempt: (n) => {
@@ -253,6 +292,11 @@ function press(k: BoothKey) {
 document.addEventListener('keydown', (e) => {
   const t = e.target as HTMLElement;
   if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA')) return;
+  if (e.key === 's' || e.key === 'S') {
+    e.preventDefault();
+    toggleVoiceMode();
+    return;
+  }
   if (e.key === 'Escape') {
     e.preventDefault();
     void session.hangUp();
@@ -286,3 +330,6 @@ $('contrast').addEventListener('click', (e) => {
 setInterval(() => {
   meterOut.textContent = meter.display();
 }, 500);
+
+document.getElementById('sr-mode')?.addEventListener('click', toggleVoiceMode);
+applyVoiceMode();

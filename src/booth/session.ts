@@ -88,6 +88,7 @@ export function createSession(io: BoothIO, driver: Driver, meter: Meter): Sessio
     const parsed = io.parse(heard);
     if (!parsed.ok) {
       set('ready');
+      await io.say(`I heard: ${heard.split(/\s+/).slice(0, 8).join(' ')}.`);
       await io.say('I did not understand that rule. Press 8 to try again.');
       await io.say('A rule needs a key and what happens.');
       return;

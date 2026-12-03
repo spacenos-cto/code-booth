@@ -158,3 +158,29 @@ describe('listening errors are named, never silent', async () => {
     for (const line of Object.values(LISTEN_HELP)) expect(line.split(/\s+/).length).toBeLessThanOrEqual(20);
   });
 });
+
+describe('spoken rules survive speech-engine spelling', async () => {
+  const { parseSpokenRule, normalizeSpokenRule } = await import('../../src/rules/normalizeSpeech');
+  it.each([
+    'When I press 2 the app repeats the last answer',
+    'when I press to the app repeats the last answer',
+    'when I press too it repeats the last answer',
+    'pressing 2 repeats the last answer',
+    'when I press the 2 button the app repeats the last answer',
+    'press 2 to repeat the last answer',
+    'when I press 2 repeat the last answer',
+  ])('"%s" → key 2, repeat', (said) => {
+    const r = parseSpokenRule(said, 't');
+    expect(r.ok).toBe(true);
+    if (r.ok) {
+      expect(r.rule.trigger).toEqual({ kind: 'key', key: 2 });
+      expect(r.rule.expected.kind === 'spoken' && /repeat/.test(r.rule.expected.text)).toBe(true);
+    }
+  });
+  it('a word that is not a rule stays rejected', () => {
+    expect(parseSpokenRule('deploy', 't').ok).toBe(false);
+  });
+  it('"to" after the result is not turned into a digit', () => {
+    expect(normalizeSpokenRule('when I press 2 the app repeats the last answer to me')).toMatch(/answer to me$/);
+  });
+});

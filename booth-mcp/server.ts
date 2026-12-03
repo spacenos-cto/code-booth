@@ -14,7 +14,7 @@ import { z } from 'zod';
 import { splitToLines, MAX_WORDS } from '../src/voice/speaker';
 import { speakCode } from '../src/booth/session';
 import { helpLines } from '../src/keypad/keymap';
-import { createRuleParser } from '../src/rules/ruleParser';
+import { parseSpokenRule } from '../src/rules/normalizeSpeech';
 import { describeRule } from '../src/booth/builtApp';
 
 const text = (s: string) => ({ content: [{ type: 'text' as const, text: s }] });
@@ -57,7 +57,7 @@ server.tool(
   'Parse a spoken "done" rule (e.g. "when I press 2 the app repeats the last answer") into a structured rule and a read-back line. Returns an error line if the rule is unclear.',
   { rule: z.string() },
   async ({ rule }) => {
-    const r = createRuleParser().parse(rule, 'mcp');
+    const r = parseSpokenRule(rule, 'mcp');
     return text(r.ok ? `${describeRule(r.rule)}\n${JSON.stringify(r.rule)}` : `I did not understand that rule. ${r.reason}`);
   },
 );
