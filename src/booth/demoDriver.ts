@@ -53,7 +53,7 @@ const ANSWER = 'The capital of India is New Delhi.';
 
 const ICON = '<svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20"><path d="M10 3a7 7 0 1 1-6.3 4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M2 3v5h5" fill="none" stroke="currentColor" stroke-width="2"/></svg>';
 
-/** Attempt 1: answers, but key 2 is not wired. */
+/** Attempt 1: answers, but the student's key is not wired. */
 export const answerBoxV1: BuiltApp = {
   title: 'Answer Box v1',
   html: `<h3>Answer Box</h3><p class="q">${QUESTION}</p><p class="a" aria-live="polite"></p><button type="button" class="ask">Ask</button>`,
@@ -76,43 +76,57 @@ export const answerBoxV1: BuiltApp = {
   change: 'Kiro made the Answer Box: one Ask button that speaks the answer.',
 };
 
-/** Attempt 2: key 2 repeats, but Kiro added an icon-only repeat button with no name. */
-export const answerBoxV2: BuiltApp = {
-  title: 'Answer Box v2',
-  html: `<h3>Answer Box</h3><p class="q">${QUESTION}</p><p class="a" aria-live="polite"></p><button type="button" class="ask">Ask</button> <button type="button" class="again">${ICON}</button>`,
-  wire(root, speak) {
-    const a = root.querySelector('.a')!;
-    let last = '';
-    const ask = () => {
-      last = ANSWER;
-      a.textContent = ANSWER;
-      speak(ANSWER);
-    };
-    const again = () => last && speak(last);
-    root.querySelector('.ask')!.addEventListener('click', ask);
-    root.querySelector('.again')!.addEventListener('click', again);
-    root.addEventListener('keydown', (e) => {
-      if ((e as KeyboardEvent).key === '2') again();
-    });
-    ask();
-  },
-  code: [
-    'let last = "";',
-    'const again = () => last && speak(last);',
-    'root.addEventListener("keydown", e => { if (e.key === "2") again(); });',
-    'repeatButton.innerHTML = ICON;',
-  ],
-  change: 'Kiro wired key 2 to repeat, and added a repeat button with only an icon.',
-};
+/** Attempt 2: the student's key repeats, but Kiro added an icon-only repeat button with no name. */
+export function answerBoxTry2(key = '2', phrase?: string): BuiltApp {
+  const trigger = phrase ? `voice command "${phrase}"` : `key ${key}`;
+  return {
+    title: 'Answer Box v2',
+    html: `<h3>Answer Box</h3><p class="q">${QUESTION}</p><p class="a" aria-live="polite"></p><button type="button" class="ask">Ask</button> <button type="button" class="again">${ICON}</button>`,
+    wire(root, speak) {
+      const a = root.querySelector('.a')!;
+      let last = '';
+      const ask = () => {
+        last = ANSWER;
+        a.textContent = ANSWER;
+        speak(ANSWER);
+      };
+      const again = () => last && speak(last);
+      root.querySelector('.ask')!.addEventListener('click', ask);
+      root.querySelector('.again')!.addEventListener('click', again);
+      root.addEventListener('keydown', (e) => {
+        if (!phrase && (e as KeyboardEvent).key === key) again();
+      });
+      root.addEventListener('voice-command', (e) => {
+        if (phrase && String((e as CustomEvent).detail).toLowerCase() === phrase.toLowerCase()) again();
+      });
+      ask();
+    },
+    code: [
+      'let last = "";',
+      'const again = () => last && speak(last);',
+      phrase
+        ? `root.addEventListener("voice-command", e => { if (e.detail === "${phrase}") again(); });`
+        : `root.addEventListener("keydown", e => { if (e.key === "${key}") again(); });`,
+      'repeatButton.innerHTML = ICON;',
+    ],
+    change: `Kiro wired ${trigger} to repeat, and added a repeat button with only an icon.`,
+  };
+}
 
 /** Attempt 3: the button gets a name. */
-export const answerBoxV3: BuiltApp = {
-  ...answerBoxV2,
-  title: 'Answer Box v3',
-  html: answerBoxV2.html.replace('class="again">', 'class="again" aria-label="Repeat last answer">'),
-  code: [...answerBoxV2.code, 'repeatButton.setAttribute("aria-label", "Repeat last answer");'],
-  change: 'Kiro named the repeat button: Repeat last answer.',
-};
+export function answerBoxTry3(key = '2', phrase?: string): BuiltApp {
+  const v2 = answerBoxTry2(key, phrase);
+  return {
+    ...v2,
+    title: 'Answer Box v3',
+    html: v2.html.replace('class="again">', 'class="again" aria-label="Repeat last answer">'),
+    code: [...v2.code, 'repeatButton.setAttribute("aria-label", "Repeat last answer");'],
+    change: 'Kiro named the repeat button: Repeat last answer.',
+  };
+}
+
+export const answerBoxV2: BuiltApp = answerBoxTry2('2');
+export const answerBoxV3: BuiltApp = answerBoxTry3('2');
 
 /** Illustrative credits per attempt for the demo replay (live mode reads real usage from Kiro). */
 const CREDITS = [0.42, 0.31, 0.12];
@@ -124,9 +138,13 @@ export function createDemoDriver(): Driver {
     mode: 'demo',
     project: 'Answer Box',
     sampleRule: 'When I press 2 the app repeats the last answer',
-    async build(_rules, _feedback) {
+    async build(rules, _feedback) {
       stopped = false;
-      const versions = [answerBoxV1, answerBoxV2, answerBoxV3];
+      // The scripted Kiro follows the student's own rule: their key (or spoken command).
+      const t = rules[0]?.trigger;
+      const key = t?.kind === 'key' ? String(t.key) : '2';
+      const phrase = t?.kind === 'phrase' ? t.text : undefined;
+      const versions = [answerBoxV1, answerBoxTry2(key, phrase), answerBoxTry3(key, phrase)];
       const app = versions[Math.min(attempt, versions.length - 1)];
       const credits = CREDITS[Math.min(attempt, CREDITS.length - 1)];
       attempt++;

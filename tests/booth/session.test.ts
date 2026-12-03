@@ -4,7 +4,7 @@ import { createSession, speakCode, type BoothIO, type BoothState } from '../../s
 import { checkRule, describeRule, mountApp } from '../../src/booth/builtApp';
 import { createDemoDriver } from '../../src/booth/demoDriver';
 import { createMeter } from '../../src/meter/meter';
-import { createRuleParser } from '../../src/rules/ruleParser';
+import { parseSpokenRule } from '../../src/rules/normalizeSpeech';
 import { screenFreeCheck } from '../../src/screenfree/screenFreeCheck';
 import { splitToLines, MAX_WORDS } from '../../src/voice/speaker';
 import type { StructuredRule } from '../../src/rules/types';
@@ -15,7 +15,6 @@ function fakeIO(heard: (string | null)[]) {
   const states: BoothState[] = [];
   const container = document.createElement('div');
   document.body.appendChild(container);
-  const parser = createRuleParser();
   const io: BoothIO = {
     say: async (t) => void said.push(t),
     repeat: async () => void said.push(said[said.length - 1] ?? ''),
@@ -23,7 +22,7 @@ function fakeIO(heard: (string | null)[]) {
     stopSpeech: () => undefined,
     sound: async (n) => void sounds.push(n),
     listen: async () => heard.shift() ?? null,
-    parse: (t) => parser.parse(t, 'test'),
+    parse: (t) => parseSpokenRule(t, 'test'),
     describe: (r) => describeRule(r),
     mount: (app) => mountApp(container, app),
     check: (r, app) => checkRule(r, app),
@@ -56,6 +55,20 @@ describe('booth session: speak the rule, the rule decides', () => {
     expect(f.said).toContain('Ghost cleared.');
     expect(f.said).toContain('Rule passed. Works without a screen.');
   }, 15000);
+
+  it.each(['When I press 1, it repeat the previous answer', 'when I press for the app repeats the last answer'])(
+    'the demo follows the student key: "%s"',
+    async (said) => {
+      const f = fakeIO([said]);
+      const s = createSession(f.io, createDemoDriver(), createMeter());
+      await s.lift();
+      await s.handle('change');
+      await s.handle('yes');
+      await s.handle('next');
+      expect(s.state()).toBe('done');
+    },
+    15000,
+  );
 
   it('never runs Kiro without a locked rule', async () => {
     const f = fakeIO([]);
