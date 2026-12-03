@@ -30,6 +30,12 @@ So we revived the booth: one shared place, a receiver, a 12-key keypad and a met
 5. **The STD meter** shows time and the real Kiro credits spent. They come straight from Kiro's own usage report over ACP, not an estimate.
 6. **Hang up** = the work is saved to the student's own branch and the booth is wiped for the next person.
 
+**Built for real rooms, real voices:**
+- **Speech with no internet:** the booth recognises speech on the device (Chrome on-device model, or local Whisper beside the booth), so it works on networks that block cloud speech, like the first network we tested on.
+- **One voice at a time:** with TalkBack/VoiceOver, press S and the booth goes quiet while your screen reader reads each line.
+- **The booth's own voice** is the maker's, cloned once with ElevenLabs (60 fixed lines). Kiro's answers use the browser voice.
+- **Dial in from a keypad phone** (Twilio): same keys, Kiro asks before risky steps on the phone keypad. Inbound only, allow-listed callers, signed requests, per-call caps.
+
 Every key has one job: 1 yes · 2 repeat · 3 next task · 4 slower · 5 where am I · 6 what changed · 7 read code (symbols spoken by name) · 8 speak · 9 stop · 0 help. Every spoken line is 20 words or fewer. Plain mode turns all sounds off.
 
 **Built without a screen, proven without a screen.**
@@ -84,7 +90,7 @@ Every key has one job: 1 yes · 2 repeat · 3 next task · 4 slower · 5 where a
 
 ## Built with
 
-TypeScript · Vite · React (Crew app) · MCP SDK · Web Speech API · Web Audio · Vitest · fast-check · Playwright · Node · WebSocket · Kiro (steering, specs, hooks, ACP via `kiro-cli acp`) · GitHub Pages
+TypeScript · Vite · React (Crew app) · MCP SDK · Web Speech API (on-device) · faster-whisper · ElevenLabs · Twilio Programmable Voice · Cloudflare Tunnel · Web Audio · Vitest · fast-check · Playwright · Node · WebSocket · Kiro (steering, specs, hooks, ACP via `kiro-cli acp`) · GitHub Pages
 
 ## Disclosure
 

@@ -34,3 +34,13 @@ Kiro's permission requests carry `_meta.kiro.consent.resource` (the file) and `_
 |---|---|---|
 | `booth-mcp` registered in `.kiro/settings/mcp.json`; asked Kiro to run `screen_free_check` on `<button><svg aria-hidden="true"></svg></button><button>Ask</button>` | Kiro called `@booth-mcp/screen_free_check` and answered: "One ghost: the first button has no accessible name" | ≈0.3 |
 | P1 | Phone line test: signed fake Twilio requests, rule spoken as speech result | Kiro asked twice to read files (now auto-allowed: reading is never risky) | Rule **passed**, screen-free **passed**; forged request 403, stranger rejected | 2.30 |
+
+## First real user (the maker, 3 Dec)
+
+| What they did | What broke | Fix |
+|---|---|---|
+| Phone call: said "deploy" as the rule | Nothing told them a rule is *which key + what happens* | Booth gives an example before listening, says "I heard: …" on failure; key 7 = sample rule |
+| Web booth in the Claude app's browser pane | Pane blocks the mic; booth silently used the sample rule | Booth asks for the mic on lift and says exactly why it can't hear |
+| Web booth in Chrome | Network blocks Google, so cloud speech failed | On-device speech (Chrome model) + local Whisper on the booth machine |
+| TalkBack on | Booth voice and TalkBack read every line twice | Screen-reader mode (S): one voice at a time |
+| Rule "when I press 1, it repeats the previous answer" | Demo Kiro only ever wired key 2 → failed 3 times | Demo builds for the rule's own key; test added |
