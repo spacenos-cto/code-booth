@@ -217,3 +217,35 @@ body[data-state='done'] .lcd { box-shadow: inset 0 3px 8px rgba(0, 0, 0, 0.35), 
 @media (max-height: 740px) and (min-width: 961px) {
   .how { display: none; }
 }
+
+/* ---------- stickers: die-cut, slapped on at an angle ---------- */
+.stickers { list-style: none; margin: 4px 0 22px; padding: 0; display: flex; flex-wrap: wrap; gap: 12px 10px; max-width: 460px; }
+.st { display: inline-flex; align-items: center; gap: 6px; padding: 7px 14px; border-radius: 10px; font: 400 14px/1.1 var(--sign); letter-spacing: 0.02em; color: #15121c; border: 3px solid #fff; box-shadow: 0 6px 14px rgba(0, 0, 0, 0.45), 0 1px 0 rgba(0, 0, 0, 0.2); transform: rotate(var(--r, -3deg)); transition: transform 0.2s ease; text-shadow: none; }
+.st:hover { transform: rotate(0deg) scale(1.06); }
+.st-yellow { background: #ffd23f; --r: -4deg; }
+.st-pink { background: #ff6fb5; --r: 3deg; }
+.st-cyan { background: #5ce1ff; --r: -2deg; }
+.st-green { background: #7dff9b; --r: 4deg; }
+.st-white { background: #fff8e7; --r: -3deg; border-color: #ffd23f; }
+.st-violet { background: #c8b6ff; --r: 2deg; }
+.booth { position: relative; }
+.st-on-glass { position: absolute; z-index: 2; top: 92px; right: 14px; font-size: 12px; padding: 5px 10px; --r: 8deg; opacity: 0.95; }
+.st-on-glass.st-left { right: auto; left: 18px; top: auto; bottom: 34px; --r: -7deg; }
+body:not(.offhook) .st-on-glass { filter: saturate(0.5) brightness(0.85); }
+
+.usp-sub { margin: 0 0 18px; font-size: 18px; }
+.street-foot { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.street-foot .foot { margin: 0; }
+.street .story, .how, .facts, .usp-why { display: none; }
+
+/* ---------- torchlight: the dark street lights up where you point ---------- */
+.torch { position: fixed; inset: 0; z-index: -1; pointer-events: none; display: none; background: radial-gradient(circle 260px at var(--tx, 72%) var(--ty, 38%), rgba(255, 236, 190, 0.10) 0, rgba(8, 6, 14, 0) 45%, rgba(8, 6, 14, 0.62) 100%); transition: background 0.05s linear; }
+body.torch-on .torch { display: block; }
+body.torch-on.offhook .torch { background: radial-gradient(circle 340px at var(--tx, 72%) var(--ty, 38%), rgba(255, 236, 190, 0.14) 0, rgba(8, 6, 14, 0) 50%, rgba(8, 6, 14, 0.4) 100%); }
+:root.contrast .torch { display: none !important; }
+
+@media (max-width: 960px), (max-height: 600px) {
+  .st-on-glass { display: none; }
+  .stickers { max-width: none; }
+}
+@media (max-width: 1380px) and (min-width: 961px) { .st { font-size: 12px; padding: 6px 11px; } .stickers { gap: 10px 8px; } }

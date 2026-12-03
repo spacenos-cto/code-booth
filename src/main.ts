@@ -346,3 +346,21 @@ setInterval(() => {
 
 document.getElementById('sr-mode')?.addEventListener('click', toggleVoiceMode);
 applyVoiceMode();
+
+// Torchlight: on a real mouse (not touch), the dark street lights up where you point.
+if (matchMedia('(pointer: fine)').matches && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+  document.body.classList.add('torch-on');
+  let frame = 0;
+  let px = 0;
+  let py = 0;
+  addEventListener('pointermove', (e) => {
+    px = e.clientX;
+    py = e.clientY;
+    if (frame) return;
+    frame = requestAnimationFrame(() => {
+      frame = 0;
+      document.documentElement.style.setProperty('--tx', `${px}px`);
+      document.documentElement.style.setProperty('--ty', `${py}px`);
+    });
+  });
+}

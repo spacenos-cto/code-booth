@@ -14,6 +14,7 @@
   <body>
     <div class="scene" role="img" aria-label="An old American downtown street at dusk, in light fog"></div>
     <div class="fog" aria-hidden="true"><span></span><span></span></div>
+    <div class="torch" aria-hidden="true"></div>
     <a class="skip" href="#keypad">Skip to keypad</a>
 
     <div class="stage">
@@ -21,6 +22,7 @@
         <!-- Booth 1: the payphone -->
         <div class="booth">
           <div class="cap" aria-hidden="true"><span class="sign">TELEPHONE</span></div>
+          <span class="st st-cyan st-on-glass st-left" aria-hidden="true">☎ Call in</span>
           <main class="glass" aria-label="Booth phone">
             <div class="payphone">
               <div class="lcd">
@@ -46,7 +48,7 @@
                 <section id="keypad" class="keypad" aria-label="Keypad" tabindex="-1"></section>
               </div>
 
-              <p class="line-badge"><span aria-hidden="true">☎</span> Also on a phone line: call in, same keys</p>
+              
               <div class="pp-foot">
                 <p class="mic" id="mic" aria-live="polite"></p>
                 <details class="more">
@@ -71,6 +73,7 @@
         <!-- Booth 2: the student's app -->
         <div class="booth">
           <div class="cap" aria-hidden="true"><span class="sign">YOUR APP</span></div>
+          <span class="st st-pink st-on-glass" aria-hidden="true">No screen</span>
           <aside class="glass bench" aria-labelledby="bench-title">
             <h2 id="bench-title" class="sr-only">Your app</h2>
             <section class="block" aria-labelledby="rules-title">
@@ -93,22 +96,19 @@
       <section class="street" aria-labelledby="sign-title">
         <h1 id="sign-title">Code Booth</h1>
         <p class="usp">Vibe coding for blind developers.</p>
-        <p class="usp-sub">Say what you want. Kiro builds it. The booth proves it works without a screen.</p>
-        <p class="usp-why">Built to be faster than a screen reader plus code editor: one sentence and 3 keys, instead of moving through files, diffs and test output by ear.</p>
-        <ul class="facts">
-          <li><b>3 keys</b> from idea to a tested app</li>
-          <li><b>No screen</b>, no mouse, no code editor</li>
-          <li><b>Call in</b> from any keypad phone (Twilio): same keys, no internet</li>
-          <li><b>Works offline</b>: speech runs on the device</li>
+        <p class="usp-sub">Say it. Kiro builds it. The booth proves it works, with no screen.</p>
+        <ul class="stickers" aria-label="What makes it different">
+          <li class="st st-yellow">3 keys → tested app</li>
+          <li class="st st-pink">No screen needed</li>
+          <li class="st st-cyan"><span aria-hidden="true">☎</span> Call in from any phone</li>
+          <li class="st st-green">Works offline</li>
+          <li class="st st-white">Built for speed</li>
+          <li class="st st-violet"><span aria-hidden="true">👻</span> Ghost-free apps</li>
         </ul>
-        <ol class="how">
-          <li><b>8</b> say what “done” means</li>
-          <li><b>1</b> lock it as a test Kiro can't edit</li>
-          <li><b>3</b> Kiro builds until your rule passes</li>
-        </ol>
-        <p class="story">A dead phone booth, brought back to life. Booths vanished when mobiles arrived, from Main Street to India's yellow STD/PCO booths. This one lets blind developers build apps by voice.</p>
-        <button id="sr-mode" class="pill" type="button" aria-pressed="false">Screen reader mode</button>
-        <p class="foot"><a href="https://github.com/spacenos-cto/code-booth">Source</a> · Built with <a href="https://kiro.dev">Kiro</a> for Kiroween 2026 · Esc hangs up</p>
+        <div class="street-foot">
+          <button id="sr-mode" class="pill" type="button" aria-pressed="false">Screen reader mode</button>
+          <p class="foot"><a href="https://github.com/spacenos-cto/code-booth">Source</a> · Built with <a href="https://kiro.dev">Kiro</a> · Kiroween 2026</p>
+        </div>
       </section>
     </div>
     <script type="module" src="/src/main.ts"></script>
